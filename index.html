@@ -125,11 +125,32 @@
   document.getElementById("idioma-pt").addEventListener("click",function(){setLanguage("pt");});
   document.getElementById("idioma-de").addEventListener("click",function(){setLanguage("de");});
   setLanguage("pt");
+
+  // Keep events until GoatCounter is ready, then send them.
+  var pendingEvents = [];
+  function flushGoatCounterEvents(){
+    if(!window.goatcounter || typeof window.goatcounter.count !== "function") return;
+    while(pendingEvents.length){
+      var event = pendingEvents.shift();
+      window.goatcounter.count(event);
+    }
+  }
+  function sendGoatCounterEvent(path,title){
+    var event = {path:path,title:title,event:true};
+    if(window.goatcounter && typeof window.goatcounter.count === "function"){
+      window.goatcounter.count(event);
+    }else{
+      pendingEvents.push(event);
+    }
+  }
+  var goatCounterScript = document.querySelector("script[data-goatcounter]");
+  if(goatCounterScript) goatCounterScript.addEventListener("load",flushGoatCounterEvents);
+  window.addEventListener("load",flushGoatCounterEvents);
+  flushGoatCounterEvents();
+
   document.querySelectorAll("[data-pdf-event]").forEach(function(link){
     link.addEventListener("click",function(){
-      if(window.goatcounter && typeof window.goatcounter.count === "function"){
-        window.goatcounter.count({path:link.getAttribute("data-pdf-event"),title:link.getAttribute("data-pdf-title"),event:true});
-      }
+      sendGoatCounterEvent(link.getAttribute("data-pdf-event"),link.getAttribute("data-pdf-title"));
     });
   });
 })();
