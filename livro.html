@@ -1373,27 +1373,42 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 <script>
 (function () {
   var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
-  var label = lang === "de" ? "German edition opened" : "Portuguese edition opened";
-  function send(path, title) {
-    if (window.goatcounter && typeof window.goatcounter.count === "function") {
-      window.goatcounter.count({path: path, title: title, event: true});
+  var pendingEvents = [];
+
+  // Queue events if the asynchronous GoatCounter script has not loaded yet.
+  function flushGoatCounterEvents() {
+    if (!window.goatcounter || typeof window.goatcounter.count !== "function") return;
+    while (pendingEvents.length) {
+      window.goatcounter.count(pendingEvents.shift());
     }
   }
-  window.addEventListener("load", function () {
-    send("livro-" + lang + "-aberto", label);
-  });
-  var observed = false;
+  function send(path, title) {
+    var event = {path: path, title: title, event: true};
+    if (window.goatcounter && typeof window.goatcounter.count === "function") {
+      window.goatcounter.count(event);
+    } else {
+      pendingEvents.push(event);
+    }
+  }
+
+  var goatCounterScript = document.querySelector("script[data-goatcounter]");
+  if (goatCounterScript) goatCounterScript.addEventListener("load", flushGoatCounterEvents);
+  window.addEventListener("load", flushGoatCounterEvents);
+  send("livro-" + lang + "-aberto", lang === "de" ? "German edition opened" : "Portuguese edition opened");
+  flushGoatCounterEvents();
+
+  // Observe the short heading, not the entire long reading section.
   var observer = new MutationObserver(function () {
-    var section = document.querySelector('section[aria-labelledby="ler-o-livro"]');
-    if (section && !observed && "IntersectionObserver" in window) {
-      observed = true;
+    var heading = document.getElementById("ler-o-livro");
+    if (heading && "IntersectionObserver" in window) {
       var reader = new IntersectionObserver(function (entries) {
         if (entries.some(function (entry) { return entry.isIntersecting; })) {
           send("inicio-leitura-" + lang, lang === "de" ? "German reading section viewed" : "Portuguese reading section viewed");
           reader.disconnect();
+          observer.disconnect();
         }
-      }, {threshold: 0.15});
-      reader.observe(section);
+      }, {threshold: 0.1});
+      reader.observe(heading);
       observer.disconnect();
     }
   });
