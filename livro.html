@@ -1380,16 +1380,16 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     }
   }
   window.addEventListener("load", function () {
-    send("/livro/" + lang, label);
+    send("livro-" + lang + "-aberto", label);
   });
   var observed = false;
   var observer = new MutationObserver(function () {
-    var section = document.getElementById("ler-o-livro");
+    var section = document.querySelector('section[aria-labelledby="ler-o-livro"]');
     if (section && !observed && "IntersectionObserver" in window) {
       observed = true;
       var reader = new IntersectionObserver(function (entries) {
         if (entries.some(function (entry) { return entry.isIntersecting; })) {
-          send("/inicio-leitura/" + lang, lang === "de" ? "German reading section viewed" : "Portuguese reading section viewed");
+          send("inicio-leitura-" + lang, lang === "de" ? "German reading section viewed" : "Portuguese reading section viewed");
           reader.disconnect();
         }
       }, {threshold: 0.15});
