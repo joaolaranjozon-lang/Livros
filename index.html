@@ -162,6 +162,22 @@
       pendingEvents.push(event);
     }
   }
+
+  // Attribute campaign visits from shared social links (UTM parameters).
+  function trackCampaignSource(){
+    var params = new URLSearchParams(window.location.search);
+    var source = (params.get("utm_source") || "").toLowerCase();
+    var sources = {
+      instagram: "Instagram",
+      facebook: "Facebook",
+      whatsapp: "WhatsApp"
+    };
+    if(!Object.prototype.hasOwnProperty.call(sources,source)) return;
+    var campaign = params.get("utm_campaign") || "livro";
+    sendGoatCounterEvent("campanha-" + source, "Origem: " + sources[source] + " | Campanha: " + campaign);
+  }
+  trackCampaignSource();
+
   var goatCounterScript = document.querySelector("script[data-goatcounter]");
   if(goatCounterScript) goatCounterScript.addEventListener("load",flushGoatCounterEvents);
   window.addEventListener("load",flushGoatCounterEvents);
