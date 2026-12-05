@@ -265,10 +265,7 @@ jobs:
               ["sessionSource","sessionMedium","sessionCampaignName"],
               ["sessions","activeUsers","screenPageViews","eventCount"]
           )
-          campaign = report(
-              ["eventName"], ["eventCount"],
-              {"filter":{"fieldName":"eventName","stringFilter":{"matchType":"EXACT","value":"campaign_landing"}}}
-          )
+          campaign = report(["eventName"], ["eventCount"])
 
           ga4 = {
               "property_id": prop, "timezone": "Europe/Berlin",
@@ -287,7 +284,10 @@ jobs:
           total = ga4["totals"][0] if ga4["totals"] else {}
           ga_views = total.get("screenPageViews",0)
           ga_events = total.get("eventCount",0)
-          landing = sum(x.get("eventCount",0) for x in ga4["campaign_landing"])
+          landing_rows = [x for x in ga4["campaign_landing"]
+                          if x.get("eventName") == "campaign_landing"
+                          or x.get("eventName","").startswith("campaign_landing_")]
+          landing = sum(x.get("eventCount",0) for x in landing_rows)
 
           lines = [
               "", "### Reconciliação GoatCounter ↔ GA4",
@@ -306,6 +306,10 @@ jobs:
               lines.append(f"- {row.get('sessionSource','(not set)')} / {row.get('sessionMedium','(not set)')}: "
                            f"{row.get('sessions',0)} sessões; {row.get('screenPageViews',0)} visualizações; "
                            f"campanha: {row.get('sessionCampaignName','(not set)')}")
+          lines.append("")
+          lines.append("#### Chegadas sociais identificadas por evento GA4")
+          for row in landing_rows:
+              lines.append(f"- {row.get('eventName')}: {row.get('eventCount',0)}")
           lines += [
               "",
               "Nota: visualizações e eventos são comparados separadamente. Sessões não são somadas às visualizações; "
