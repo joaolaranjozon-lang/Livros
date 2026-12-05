@@ -163,18 +163,34 @@
     }
   }
 
-  // Attribute campaign visits from shared social links (UTM parameters).
+  // Regista a origem e a campanha indicadas nos links partilhados (parâmetros UTM).
   function trackCampaignSource(){
-    var params = new URLSearchParams(window.location.search);
-    var source = (params.get("utm_source") || "").toLowerCase();
+    var params;
+    try {
+      params = new URL(window.location.href).searchParams;
+    } catch(e) {
+      return;
+    }
+
+    var source = (params.get("utm_source") || "").trim().toLowerCase();
     var sources = {
       instagram: "Instagram",
       facebook: "Facebook",
       whatsapp: "WhatsApp"
     };
     if(!Object.prototype.hasOwnProperty.call(sources,source)) return;
-    var campaign = params.get("utm_campaign") || "livro";
-    sendGoatCounterEvent("campanha-" + source, "Origem: " + sources[source] + " | Campanha: " + campaign);
+
+    var campaign = (params.get("utm_campaign") || "livro").trim() || "livro";
+    var campaignSlug = campaign.normalize("NFD")
+      .replace(/[\u0300-\u036f]/g,"")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g,"-")
+      .replace(/^-+|-+$/g,"") || "livro";
+
+    // Um caminho por origem e campanha permite separar cada campanha no GoatCounter.
+    var eventPath = "campanha-" + source + "-" + campaignSlug;
+    var eventTitle = "Origem: " + sources[source] + " | Campanha: " + campaign;
+    sendGoatCounterEvent(eventPath,eventTitle);
   }
   trackCampaignSource();
 
