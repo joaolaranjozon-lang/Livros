@@ -1,0 +1,84 @@
+name: GoatCounter daily analytics
+
+on:
+  workflow_dispatch:
+  schedule:
+    # Bremen local time in winter: 09:00, 15:00 and 21:00 (UTC+1).
+    - cron: "0 8,14,20 * * *"
+
+permissions:
+  contents: read
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch GoatCounter statistics
+        env:
+          GOATCOUNTER_API_KEY: ${{ secrets.GOATCOUNTER_API_KEY }}
+          GOATCOUNTER_SITE: diamantino
+        run: |
+          python - <<'PY'
+          import os, json, urllib.request, urllib.parse, datetime, pathlib, sys
+          token = os.environ.get("GOATCOUNTER_API_KEY", "").strip()
+          site = os.environ.get("GOATCOUNTER_SITE", "diamantino").strip()
+          if not token:
+              msg = ("## GoatCounter — configuração pendente\n\n"
+                     "Falta criar o secret `GOATCOUNTER_API_KEY` no repositório. "
+                     "Nenhuma chave deve ser colocada no código ou partilhada no chat.\n")
+              pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(msg)
+              print("GOATCOUNTER_API_KEY is not configured.")
+              sys.exit(0)
+
+          base = f"https://{site}.goatcounter.com/api/v0"
+          now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
+          start = now - datetime.timedelta(days=7)
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+          def get(path, params=None):
+              url = base + path
+              if params:
+                  url += "?" + urllib.parse.urlencode(params, doseq=True)
+              req = urllib.request.Request(url, headers=headers)
+              with urllib.request.urlopen(req, timeout=30) as response:
+                  return json.loads(response.read().decode("utf-8"))
+          params = {"start": start.isoformat(), "end": now.isoformat()}
+          report = {"generated_at_utc": now.isoformat(), "period_start_utc": start.isoformat(),
+                    "period_end_utc": now.isoformat(), "site": site, "data": {}}
+          endpoints = {
+              "total": ("/stats/total", params),
+              "hits": ("/stats/hits", {"start": start.isoformat()}),
+              "referrers": ("/stats/toprefs", params),
+              "campaigns": ("/stats/campaigns", params),
+              "countries": ("/stats/locations", params),
+              "languages": ("/stats/languages", params),
+              "browsers": ("/stats/browsers", params),
+              "systems": ("/stats/systems", params),
+          }
+          for name, (path, query) in endpoints.items():
+              try:
+                  report["data"][name] = get(path, query)
+              except Exception as exc:
+                  report["data"][name] = {"fetch_error": str(exc)}
+          pathlib.Path("goatcounter-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+          total = report["data"].get("total", {})
+          hits = report["data"].get("hits", {})
+          lines = ["## GoatCounter — últimos 7 dias",
+                   f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
+                   f"- Total: **{total.get('total', 'não disponível')}**",
+                   f"- Eventos: **{total.get('total_events', 'não disponível')}**",
+                   "", "### Estado das consultas"]
+          for name, value in report["data"].items():
+              status = "OK" if not (isinstance(value, dict) and value.get("fetch_error")) else "ERRO"
+              detail = value.get("fetch_error", "") if isinstance(value, dict) else ""
+              lines.append(f"- {name}: {status} {detail}")
+          pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n")
+          print("\n".join(lines))
+          PY
+      - name: Save raw report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: goatcounter-report
+          path: goatcounter-report.json
+          if-no-files-found: ignore
+          retention-days: 14
