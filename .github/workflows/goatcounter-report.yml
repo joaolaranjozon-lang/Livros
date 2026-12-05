@@ -24,9 +24,9 @@ jobs:
           python - <<'PY'
           import os, json, urllib.request, urllib.parse, datetime, pathlib, sys
           raw_token = os.environ.get("GOATCOUNTER_API_KEY", "")
-# Ao copiar, pode ter sido incluído o separador explicativo "→" e texto seguinte.
-# A chave API em si é enviada sem espaços exteriores nem esse sufixo.
-token = raw_token.split("→", 1)[0].strip()
+          # Ao copiar, pode ter sido incluído o separador explicativo "→" e texto seguinte.
+          # A chave API em si é enviada sem espaços exteriores nem esse sufixo.
+          token = raw_token.split("→", 1)[0].strip()
           site = os.environ.get("GOATCOUNTER_SITE", "diamantino").strip()
           if not token:
               msg = ("## GoatCounter — configuração pendente\n\n"
