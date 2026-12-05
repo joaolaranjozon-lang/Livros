@@ -55,9 +55,9 @@ jobs:
               "data": {}
           }
 
-          # Overview and categorical breakdowns.
           endpoints = {
               "total": ("/stats/total", params),
+              "hits": ("/stats/hits", {"start": start.isoformat()}),
               "referrers": ("/stats/toprefs", params),
               "campaigns": ("/stats/campaigns", params),
               "countries": ("/stats/locations", params),
@@ -71,26 +71,7 @@ jobs:
               except Exception as exc:
                   report["data"][name] = {"fetch_error": str(exc)}
 
-          # Fetch every page of the paths/events table (API default is only 20).
-          try:
-              all_hits, offset, more = [], 0, True
-              while more:
-                  page = get("/stats/hits", {
-                      "start": start.isoformat(), "limit": 100, "offset": offset
-                  })
-                  all_hits.extend(page.get("hits", []))
-                  more = bool(page.get("more", False))
-                  offset += len(page.get("hits", []))
-                  if more and not page.get("hits"):
-                      raise RuntimeError("Pagination returned more=true with an empty page")
-              report["data"]["hits"] = {
-                  "hits": all_hits, "total": len(all_hits), "more": False
-              }
-          except Exception as exc:
-              report["data"]["hits"] = {"fetch_error": str(exc)}
-
-          # GoatCounter location detail can expose country subdivisions/regions,
-          # not city-level visitor locations. Retrieve details for each country.
+          # Country details may contain administrative regions, never city-level visitors.
           try:
               countries = report["data"].get("countries", {}).get("stats", [])
               details = {}
@@ -120,7 +101,7 @@ jobs:
                   label = row.get("path") or row.get("name") or row.get("id") or "(desconhecido)"
                   out.append(f"- {label}: **{row.get('count', 0)}**")
               if isinstance(value, dict) and value.get("more"):
-                  out.append("- Existem mais resultados; consultar o artefacto JSON.")
+                  out.append("- Existem mais resultados; o GoatCounter limita esta listagem.")
               return out
 
           total = report["data"].get("total", {})
@@ -130,7 +111,6 @@ jobs:
               f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
               f"- Total: **{total.get('total', 'não disponível')}**",
               f"- Eventos: **{total.get('total_events', 'não disponível')}**",
-              f"- Páginas/eventos listados: **{hits.get('total', 'não disponível')}**",
               "",
               "### Estado das consultas"
           ]
@@ -139,7 +119,7 @@ jobs:
               detail = value.get("fetch_error", "") if isinstance(value, dict) else ""
               lines.append(f"- {name}: {status} {detail}")
 
-          lines += top_lines("Páginas e eventos", hits, key="hits", limit=30)
+          lines += top_lines("Páginas e eventos (listagem limitada pelo GoatCounter)", hits, key="hits", limit=30)
           for name, title in [
               ("referrers", "Origens"),
               ("campaigns", "Campanhas"),
@@ -157,7 +137,7 @@ jobs:
               if rows:
                   country_name = next((x.get("name", code) for x in report["data"].get("countries", {}).get("stats", []) if x.get("id") == code), code)
                   lines.append(f"- **{country_name}:** " + ", ".join(
-                      f"{x.get('name', x.get('id', 'Região'))} ({x.get('count', 0)})" for x in rows[:15]
+                      f"{x.get('name') or x.get('id') or 'Região não identificada'} ({x.get('count', 0)})" for x in rows[:15]
                   ))
               elif isinstance(value, dict) and value.get("fetch_error"):
                   lines.append(f"- {code}: detalhe indisponível ({value['fetch_error']})")
