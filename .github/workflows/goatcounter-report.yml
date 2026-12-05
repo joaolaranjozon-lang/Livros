@@ -115,7 +115,7 @@ jobs:
           hits = report["data"].get("hits", {})
           lines = [
               "## GoatCounter — últimos 7 dias",
-              f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
+              f"- Período UTC: {start:%Y-%m-%d %H:%M} a {end:%Y-%m-%d %H:%M}",
               f"- Total de registos (pageviews + eventos): **{total.get('total', 'não disponível')}**",
               f"- Pageviews (sem eventos): **{int(total['total']) - int(total['total_events']) if isinstance(total.get('total'), int) and isinstance(total.get('total_events'), int) else 'não disponível'}**",
               f"- Eventos: **{total.get('total_events', 'não disponível')}**",
