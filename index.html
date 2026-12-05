@@ -210,7 +210,21 @@
   // Regista os cliques no link do perfil de Instagram no rodapé da página do autor.
   document.querySelectorAll("[data-track-event]").forEach(function(link){
     link.addEventListener("click",function(){
-      sendGoatCounterEvent(link.getAttribute("data-track-event"),link.getAttribute("data-track-title") || "Clique num link externo");
+      var eventName = link.getAttribute("data-track-event");
+      var eventTitle = link.getAttribute("data-track-title") || "Clique num link externo";
+      sendGoatCounterEvent(eventName,eventTitle);
+      if(typeof window.gtag === "function"){
+        var campaignParams = new URL(window.location.href).searchParams;
+        window.gtag("event","click_instagram_profile",{
+          link_url: link.href,
+          link_domain: "instagram.com",
+          campaign_source: campaignParams.get("utm_source") || "(direct)",
+          campaign_name: campaignParams.get("utm_campaign") || "(not set)",
+          event_category: "outbound",
+          event_label: eventTitle,
+          transport_type: "beacon"
+        });
+      }
     });
   });
 
