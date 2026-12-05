@@ -210,22 +210,18 @@ jobs:
           GA4_PROPERTY_ID: "567522129"
         continue-on-error: true
         run: |
-          if [ -z "$GA4_SERVICE_ACCOUNT_JSON" ]; then
-            {
-              echo ""
-              echo "### Reconciliação GA4"
-              echo "- **PENDENTE:** falta o secret `GA4_SERVICE_ACCOUNT_JSON` no GitHub."
-              echo "- O workflow GoatCounter continua funcional; não serão inventados valores GA4."
-            } >> "$GITHUB_STEP_SUMMARY"
-            echo "GA4_SERVICE_ACCOUNT_JSON is not configured."
-            exit 0
-          fi
           python -m pip install --quiet google-auth requests
           python - <<'PY'
-          import os, json, datetime, pathlib, requests
+          import os, json, datetime, pathlib, requests, sys
           from zoneinfo import ZoneInfo
           from google.oauth2 import service_account
           from google.auth.transport.requests import Request
+
+          if not os.environ.get("GA4_SERVICE_ACCOUNT_JSON","").strip():
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+                  out.write("\\n### Reconciliação GA4\\n- **PENDENTE:** falta o secret `GA4_SERVICE_ACCOUNT_JSON` no GitHub.\\n")
+              print("GA4_SERVICE_ACCOUNT_JSON is not configured; GoatCounter report remains available.")
+              sys.exit(0)
 
           prop = os.environ["GA4_PROPERTY_ID"]
           info = json.loads(os.environ["GA4_SERVICE_ACCOUNT_JSON"])
