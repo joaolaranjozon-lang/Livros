@@ -121,14 +121,68 @@ jobs:
 
           lines += top_lines("Páginas e eventos (listagem limitada pelo GoatCounter)", hits, key="hits", limit=30)
           for name, title in [
-              ("referrers", "Origens"),
-              ("campaigns", "Campanhas"),
+              ("referrers", "Origens brutas (antes da normalização)"),
+              ("campaigns", "Nomes de campanhas UTM"),
               ("countries", "Países"),
               ("languages", "Idiomas"),
               ("browsers", "Browsers"),
               ("systems", "Sistemas operativos")
           ]:
               lines += top_lines(title, report["data"].get(name, {}), limit=20)
+
+          # Normaliza aliases de referenciadores sem misturar visitas com eventos UTM.
+          def source_key(value):
+              value = (value or "").strip().lower()
+              value = value.removeprefix("https://").removeprefix("http://").split("/")[0]
+              aliases = {
+                  "whatsapp": "WhatsApp", "www.whatsapp.com": "WhatsApp",
+                  "web.whatsapp.com": "WhatsApp", "api.whatsapp.com": "WhatsApp",
+                  "facebook": "Facebook", "www.facebook.com": "Facebook",
+                  "m.facebook.com": "Facebook", "l.facebook.com": "Facebook",
+                  "lm.facebook.com": "Facebook", "fb": "Facebook",
+                  "instagram": "Instagram", "www.instagram.com": "Instagram",
+                  "l.instagram.com": "Instagram", "instagram.com": "Instagram",
+                  "ig": "Instagram",
+                  "google": "Google", "google.com": "Google", "www.google.com": "Google",
+                  "google.de": "Google", "www.google.de": "Google",
+              }
+              return aliases.get(value)
+
+          ref_rows = report["data"].get("referrers", {}).get("stats", [])
+          normalized_referrers = {}
+          unknown_referrers = 0
+          for row in ref_rows:
+              raw_name = row.get("name") or row.get("path") or row.get("id") or ""
+              count = int(row.get("count", 0) or 0)
+              normalized = source_key(raw_name)
+              if normalized:
+                  normalized_referrers[normalized] = normalized_referrers.get(normalized, 0) + count
+              elif raw_name.strip().lower() in ("(desconhecido)", "(unknown)", "unknown", ""):
+                  unknown_referrers += count
+
+          lines += ["", "### Origens normalizadas — referenciadores de entrada"]
+          for source in ("WhatsApp", "Instagram", "Facebook", "Google"):
+              lines.append(f"- {source}: **{normalized_referrers.get(source, 0)}**")
+          lines.append(f"- Sem referenciador identificável: **{unknown_referrers}**")
+          lines.append("- Sem referenciador identificável não significa necessariamente acesso direto; aplicações e definições de privacidade podem ocultar a origem.")
+
+          # Eventos de chegada com UTM são uma métrica distinta dos referenciadores.
+          hit_rows = report["data"].get("hits", {}).get("hits", [])
+          campaign_events = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0}
+          for row in hit_rows:
+              event_path = (row.get("path") or "").strip().lower()
+              match = re.match(r"^campanha-(whatsapp|instagram|facebook)(?:-|$)", event_path)
+              if match:
+                  key = match.group(1).capitalize()
+                  campaign_events[key] += int(row.get("count", 0) or 0)
+          lines += ["", "### Eventos de chegada identificados por UTM (não são sessões)"]
+          for source in ("WhatsApp", "Instagram", "Facebook"):
+              lines.append(f"- {source}: **{campaign_events[source]}**")
+          lines.append("- Estes eventos contam chegadas com parâmetros UTM reconhecidos; não devem ser somados aos referenciadores nem comparados diretamente com sessões do GA4.")
+
+          lines += ["", "### Validação GA4"]
+          lines.append("- Este workflow ainda não consulta a API do GA4; por isso, não apresenta totais GA4 nem declara a diferença resolvida.")
+          lines.append("- A comparação exige o mesmo intervalo e fuso horário e métricas equivalentes: visualizações GoatCounter vs page_view GA4; eventos UTM vs campaign_landing GA4; sessões apenas vs sessões.")
 
           details = report["data"].get("location_details", {})
           lines += ["", "### Regiões disponíveis por país"]
