@@ -7,6 +7,7 @@ on:
   workflow_dispatch:
   schedule:
     # Bremen local time in winter: 09:00, 15:00 and 21:00 (UTC+1).
+    # Triggered again after the GA4 service-account secret was refreshed.
     - cron: "0 8,14,20 * * *"
 
 permissions:
