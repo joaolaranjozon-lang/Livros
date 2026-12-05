@@ -288,6 +288,12 @@ jobs:
               ["sessionSource","sessionMedium","sessionCampaignName"],
               ["sessions","activeUsers","screenPageViews","eventCount"]
           )
+          # A source-only breakdown avoids possible non-additivity when GA4
+          # splits the same source across medium/campaign combinations.
+          sources_by_source = report(
+              ["sessionSource"],
+              ["sessions","activeUsers","screenPageViews","eventCount"]
+          )
           campaign = report(["eventName"], ["eventCount"])
           cities = report(["city"], ["sessions","activeUsers","screenPageViews"])
           # Diagnóstico: janela mais ampla e dados em tempo real.
@@ -341,9 +347,12 @@ jobs:
               "totals": unpack(totals, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "sources": unpack(sources, ["sessionSource","sessionMedium","sessionCampaignName"],
                                 ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "sources_by_source": unpack(sources_by_source, ["sessionSource"],
+                                          ["sessions","activeUsers","screenPageViews","eventCount"]),
               "api_quality": {
                   "totals": api_quality(totals),
                   "sources": api_quality(sources),
+                  "sources_by_source": api_quality(sources_by_source),
                   "daily_30d": api_quality(daily_30d),
                   "sources_30d": api_quality(sources_30d)
               },
@@ -352,6 +361,7 @@ jobs:
               "diagnostic_30d": unpack(diagnostic_30d, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "daily_30d": unpack(daily_30d, ["date"], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "sources_30d": unpack(sources_30d, ["sessionSource","sessionMedium","sessionCampaignName"], ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "sources_by_source_30d": unpack(sources_by_source, ["sessionSource"], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "cities_30d": unpack(cities_30d, ["city"], ["sessions","activeUsers","screenPageViews"]),
               "realtime_last_30_minutes": realtime_rows
           }
@@ -368,11 +378,11 @@ jobs:
                           if x.get("eventName") == "campaign_landing"
                           or x.get("eventName","").startswith("campaign_landing_")]
           landing = sum(x.get("eventCount",0) for x in landing_rows)
-          source_sessions_sum = sum(x.get("sessions",0) for x in ga4["sources"])
-          source_views_sum = sum(x.get("screenPageViews",0) for x in ga4["sources"])
+          source_sessions_sum = sum(x.get("sessions",0) for x in ga4["sources_by_source"])
+          source_views_sum = sum(x.get("screenPageViews",0) for x in ga4["sources_by_source"])
           source_sessions_delta = source_sessions_sum - total.get("sessions",0)
           source_views_delta = source_views_sum - ga_views
-          source_quality = ga4["api_quality"]["sources"]
+          source_quality = ga4["api_quality"]["sources_by_source"]
           source_data_loss = bool(source_quality.get("subjectToThresholding") or source_quality.get("dataLossFromOtherRow") or source_quality.get("samplingMetadatas"))
 
           lines = [
@@ -414,7 +424,7 @@ jobs:
               "google": "Google", "google.de": "Google"
           }
           ga4_source_totals = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0, "Google": 0}
-          for row in ga4["sources_30d"]:
+          for row in ga4["sources_by_source_30d"]:
               source_name = (row.get("sessionSource") or "").strip().lower()
               normalized_source = ga4_source_aliases.get(source_name)
               if normalized_source:
