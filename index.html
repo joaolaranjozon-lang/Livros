@@ -203,7 +203,7 @@
     // Regista também no GA4 a origem social da visita, para permitir relatórios
     // por WhatsApp, Instagram e Facebook através das dimensões de evento.
     if(typeof window.gtag === "function"){
-      window.gtag("event","campaign_landing",{
+      window.gtag("event","campaign_landing_" + source,{
         campaign_source: source,
         campaign_medium: params.get("utm_medium") || "social",
         campaign_name: campaign,
