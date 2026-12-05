@@ -219,7 +219,7 @@ jobs:
 
           if not os.environ.get("GA4_SERVICE_ACCOUNT_JSON","").strip():
               with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
-                  out.write("\\n### Reconciliação GA4\\n- **PENDENTE:** falta o secret `GA4_SERVICE_ACCOUNT_JSON` no GitHub.\\n")
+                  out.write(chr(10) + "### Reconciliação GA4" + chr(10) + "- **PENDENTE:** falta o secret `GA4_SERVICE_ACCOUNT_JSON` no GitHub." + chr(10))
               print("GA4_SERVICE_ACCOUNT_JSON is not configured; GoatCounter report remains available.")
               sys.exit(0)
 
