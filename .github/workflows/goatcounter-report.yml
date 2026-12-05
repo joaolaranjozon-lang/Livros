@@ -22,26 +22,22 @@ jobs:
           GOATCOUNTER_SITE: diamantino
         run: |
           python - <<'PY'
-          import os, json, urllib.request, urllib.parse, datetime, pathlib, sys
+          import os, json, urllib.request, urllib.parse, datetime, pathlib, sys, time
           raw_token = os.environ.get("GOATCOUNTER_API_KEY", "")
-          # Ao copiar, pode ter sido incluído o separador explicativo "→" e texto seguinte.
-          # A chave API em si é enviada sem espaços exteriores nem esse sufixo.
           token = raw_token.split("→", 1)[0].strip()
           site = os.environ.get("GOATCOUNTER_SITE", "diamantino").strip()
           if not token:
               msg = ("## GoatCounter — configuração pendente\n\n"
-                     "Falta criar o secret `GOATCOUNTER_API_KEY` no repositório. "
-                     "Nenhuma chave deve ser colocada no código ou partilhada no chat.\n")
+                     "Falta criar o secret `GOATCOUNTER_API_KEY` no repositório.\n")
               pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(msg)
               print("GOATCOUNTER_API_KEY is not configured.")
               sys.exit(0)
-          # Não rejeitar a chave apenas por conter Unicode: testar a autenticação real
-          # em /me e deixar a API devolver o estado HTTP exacto.
 
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
           start = now - datetime.timedelta(days=7)
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
           def get(path, params=None):
               url = base + path
               if params:
@@ -49,12 +45,19 @@ jobs:
               req = urllib.request.Request(url, headers=headers)
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
+
           params = {"start": start.isoformat(), "end": now.isoformat()}
-          report = {"generated_at_utc": now.isoformat(), "period_start_utc": start.isoformat(),
-                    "period_end_utc": now.isoformat(), "site": site, "data": {}}
+          report = {
+              "generated_at_utc": now.isoformat(),
+              "period_start_utc": start.isoformat(),
+              "period_end_utc": now.isoformat(),
+              "site": site,
+              "data": {}
+          }
+
+          # Overview and categorical breakdowns.
           endpoints = {
               "total": ("/stats/total", params),
-              "hits": ("/stats/hits", {"start": start.isoformat()}),
               "referrers": ("/stats/toprefs", params),
               "campaigns": ("/stats/campaigns", params),
               "countries": ("/stats/locations", params),
@@ -67,18 +70,99 @@ jobs:
                   report["data"][name] = get(path, query)
               except Exception as exc:
                   report["data"][name] = {"fetch_error": str(exc)}
-          pathlib.Path("goatcounter-report.json").write_text(json.dumps(report, ensure_ascii=False, indent=2))
+
+          # Fetch every page of the paths/events table (API default is only 20).
+          try:
+              all_hits, offset, more = [], 0, True
+              while more:
+                  page = get("/stats/hits", {
+                      "start": start.isoformat(), "limit": 100, "offset": offset
+                  })
+                  all_hits.extend(page.get("hits", []))
+                  more = bool(page.get("more", False))
+                  offset += len(page.get("hits", []))
+                  if more and not page.get("hits"):
+                      raise RuntimeError("Pagination returned more=true with an empty page")
+              report["data"]["hits"] = {
+                  "hits": all_hits, "total": len(all_hits), "more": False
+              }
+          except Exception as exc:
+              report["data"]["hits"] = {"fetch_error": str(exc)}
+
+          # GoatCounter location detail can expose country subdivisions/regions,
+          # not city-level visitor locations. Retrieve details for each country.
+          try:
+              countries = report["data"].get("countries", {}).get("stats", [])
+              details = {}
+              for country in countries:
+                  code = country.get("id")
+                  if not code:
+                      continue
+                  try:
+                      details[code] = get("/stats/locations/" + urllib.parse.quote(str(code), safe=""), params)
+                  except Exception as exc:
+                      details[code] = {"fetch_error": str(exc)}
+                  time.sleep(0.3)
+              report["data"]["location_details"] = details
+          except Exception as exc:
+              report["data"]["location_details"] = {"fetch_error": str(exc)}
+
+          pathlib.Path("goatcounter-report.json").write_text(
+              json.dumps(report, ensure_ascii=False, indent=2)
+          )
+
+          def top_lines(title, value, key="stats", limit=20):
+              rows = value.get(key, []) if isinstance(value, dict) else []
+              out = ["", "### " + title]
+              if not rows:
+                  out.append("- Sem dados disponíveis")
+              for row in rows[:limit]:
+                  label = row.get("path") or row.get("name") or row.get("id") or "(desconhecido)"
+                  out.append(f"- {label}: **{row.get('count', 0)}**")
+              if isinstance(value, dict) and value.get("more"):
+                  out.append("- Existem mais resultados; consultar o artefacto JSON.")
+              return out
+
           total = report["data"].get("total", {})
           hits = report["data"].get("hits", {})
-          lines = ["## GoatCounter — últimos 7 dias",
-                   f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
-                   f"- Total: **{total.get('total', 'não disponível')}**",
-                   f"- Eventos: **{total.get('total_events', 'não disponível')}**",
-                   "", "### Estado das consultas"]
+          lines = [
+              "## GoatCounter — últimos 7 dias",
+              f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
+              f"- Total: **{total.get('total', 'não disponível')}**",
+              f"- Eventos: **{total.get('total_events', 'não disponível')}**",
+              f"- Páginas/eventos listados: **{hits.get('total', 'não disponível')}**",
+              "",
+              "### Estado das consultas"
+          ]
           for name, value in report["data"].items():
               status = "OK" if not (isinstance(value, dict) and value.get("fetch_error")) else "ERRO"
               detail = value.get("fetch_error", "") if isinstance(value, dict) else ""
               lines.append(f"- {name}: {status} {detail}")
+
+          lines += top_lines("Páginas e eventos", hits, key="hits", limit=30)
+          for name, title in [
+              ("referrers", "Origens"),
+              ("campaigns", "Campanhas"),
+              ("countries", "Países"),
+              ("languages", "Idiomas"),
+              ("browsers", "Browsers"),
+              ("systems", "Sistemas operativos")
+          ]:
+              lines += top_lines(title, report["data"].get(name, {}), limit=20)
+
+          details = report["data"].get("location_details", {})
+          lines += ["", "### Regiões disponíveis por país"]
+          for code, value in details.items():
+              rows = value.get("stats", []) if isinstance(value, dict) else []
+              if rows:
+                  country_name = next((x.get("name", code) for x in report["data"].get("countries", {}).get("stats", []) if x.get("id") == code), code)
+                  lines.append(f"- **{country_name}:** " + ", ".join(
+                      f"{x.get('name', x.get('id', 'Região'))} ({x.get('count', 0)})" for x in rows[:15]
+                  ))
+              elif isinstance(value, dict) and value.get("fetch_error"):
+                  lines.append(f"- {code}: detalhe indisponível ({value['fetch_error']})")
+          lines.append("")
+          lines.append("Nota: GoatCounter fornece país/região; não identifica cidades.")
           pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n")
           print("\n".join(lines))
           PY
