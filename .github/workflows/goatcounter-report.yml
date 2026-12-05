@@ -228,7 +228,13 @@ jobs:
               sys.exit(0)
 
           prop = os.environ["GA4_PROPERTY_ID"]
-          info = json.loads(os.environ["GA4_SERVICE_ACCOUNT_JSON"])
+          try:
+              info = json.loads(os.environ["GA4_SERVICE_ACCOUNT_JSON"])
+          except (json.JSONDecodeError, TypeError) as exc:
+              with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+                  out.write(chr(10) + "### Reconciliação GA4" + chr(10) + "- **ERRO DE CONFIGURAÇÃO:** o secret `GA4_SERVICE_ACCOUNT_JSON` existe, mas o seu conteúdo não é um JSON válido. Substituir pelo conteúdo integral do ficheiro JSON da conta de serviço, sem texto adicional." + chr(10))
+              print("GA4_SERVICE_ACCOUNT_JSON is present but is not valid JSON; no credential content was logged.")
+              sys.exit(0)
           creds = service_account.Credentials.from_service_account_info(
               info, scopes=["https://www.googleapis.com/auth/analytics.readonly"]
           )
