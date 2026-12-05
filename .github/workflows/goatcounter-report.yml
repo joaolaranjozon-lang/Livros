@@ -204,6 +204,130 @@ jobs:
           pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n")
           print("\n".join(lines))
           PY
+      - name: Reconcile Google Analytics 4 with GoatCounter
+        env:
+          GA4_SERVICE_ACCOUNT_JSON: ${{ secrets.GA4_SERVICE_ACCOUNT_JSON }}
+          GA4_PROPERTY_ID: "567522129"
+        continue-on-error: true
+        run: |
+          if [ -z "$GA4_SERVICE_ACCOUNT_JSON" ]; then
+            {
+              echo ""
+              echo "### Reconciliação GA4"
+              echo "- **PENDENTE:** falta o secret `GA4_SERVICE_ACCOUNT_JSON` no GitHub."
+              echo "- O workflow GoatCounter continua funcional; não serão inventados valores GA4."
+            } >> "$GITHUB_STEP_SUMMARY"
+            echo "GA4_SERVICE_ACCOUNT_JSON is not configured."
+            exit 0
+          fi
+          python -m pip install --quiet google-auth requests
+          python - <<'PY'
+          import os, json, datetime, pathlib, requests
+          from zoneinfo import ZoneInfo
+          from google.oauth2 import service_account
+          from google.auth.transport.requests import Request
+
+          prop = os.environ["GA4_PROPERTY_ID"]
+          info = json.loads(os.environ["GA4_SERVICE_ACCOUNT_JSON"])
+          creds = service_account.Credentials.from_service_account_info(
+              info, scopes=["https://www.googleapis.com/auth/analytics.readonly"]
+          )
+          creds.refresh(Request())
+          token = creds.token
+
+          gc = json.loads(pathlib.Path("goatcounter-report.json").read_text())
+          tz = ZoneInfo("Europe/Berlin")
+          start = datetime.datetime.fromisoformat(gc["period_start_utc"]).astimezone(tz).date().isoformat()
+          end = datetime.datetime.fromisoformat(gc["period_end_utc"]).astimezone(tz).date().isoformat()
+          endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runReport"
+          headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
+
+          def report(dimensions, metrics, dimension_filter=None):
+              body = {
+                  "dateRanges": [{"startDate": start, "endDate": end}],
+                  "dimensions": [{"name": x} for x in dimensions],
+                  "metrics": [{"name": x} for x in metrics],
+                  "limit": 1000
+              }
+              if dimension_filter:
+                  body["dimensionFilter"] = dimension_filter
+              response = requests.post(endpoint, headers=headers, json=body, timeout=60)
+              response.raise_for_status()
+              return response.json()
+
+          def unpack(data, dims, mets):
+              rows=[]
+              for row in data.get("rows", []):
+                  rows.append({
+                      **{k:v.get("value","") for k,v in zip(dims,row.get("dimensionValues",[]))},
+                      **{k:int(float(v.get("value","0") or 0)) for k,v in zip(mets,row.get("metricValues",[]))}
+                  })
+              return rows
+
+          totals = report([], ["sessions","activeUsers","screenPageViews","eventCount"])
+          sources = report(
+              ["sessionSource","sessionMedium","sessionCampaignName"],
+              ["sessions","activeUsers","screenPageViews","eventCount"]
+          )
+          campaign = report(
+              ["eventName"], ["eventCount"],
+              {"filter":{"fieldName":"eventName","stringFilter":{"matchType":"EXACT","value":"campaign_landing"}}}
+          )
+
+          ga4 = {
+              "property_id": prop, "timezone": "Europe/Berlin",
+              "start_date": start, "end_date": end,
+              "totals": unpack(totals, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "sources": unpack(sources, ["sessionSource","sessionMedium","sessionCampaignName"],
+                                ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "campaign_landing": unpack(campaign, ["eventName"], ["eventCount"])
+          }
+          pathlib.Path("ga4-report.json").write_text(json.dumps(ga4,ensure_ascii=False,indent=2))
+
+          gt = gc.get("data",{}).get("total",{})
+          goat_events = int(gt.get("total_events",0) or 0)
+          goat_total = int(gt.get("total",0) or 0)
+          goat_views = goat_total - goat_events
+          total = ga4["totals"][0] if ga4["totals"] else {}
+          ga_views = total.get("screenPageViews",0)
+          ga_events = total.get("eventCount",0)
+          landing = sum(x.get("eventCount",0) for x in ga4["campaign_landing"])
+
+          lines = [
+              "", "### Reconciliação GoatCounter ↔ GA4",
+              f"- Período comum (Europe/Berlin): **{start} a {end}**",
+              "| Métrica | GoatCounter | GA4 | Diferença (GA4 − GoatCounter) |",
+              "|---|---:|---:|---:|",
+              f"| Visualizações de página | {goat_views} | {ga_views} | {ga_views-goat_views} |",
+              f"| Eventos totais | {goat_events} | {ga_events} | {ga_events-goat_events} |",
+              f"| Sessões | — | {total.get('sessions',0)} | — |",
+              f"| Utilizadores ativos | — | {total.get('activeUsers',0)} | — |",
+              f"| Evento campaign_landing | — | {landing} | — |",
+              "",
+              "#### Sessões por origem GA4"
+          ]
+          for row in ga4["sources"]:
+              lines.append(f"- {row.get('sessionSource','(not set)')} / {row.get('sessionMedium','(not set)')}: "
+                           f"{row.get('sessions',0)} sessões; {row.get('screenPageViews',0)} visualizações; "
+                           f"campanha: {row.get('sessionCampaignName','(not set)')}")
+          lines += [
+              "",
+              "Nota: visualizações e eventos são comparados separadamente. Sessões não são somadas às visualizações; "
+              "eventos campaign_landing são chegadas identificadas, não sessões. As origens do GoatCounter são "
+              "referenciadores/eventos UTM e não devem ser somadas como se fossem sessões GA4."
+          ]
+          with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
+              out.write("\n".join(lines)+"\n")
+          print("\n".join(lines))
+          PY
+      - name: Save GA4 reconciliation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ga4-reconciliation-report
+          path: ga4-report.json
+          if-no-files-found: ignore
+          retention-days: 14
       - name: Save raw report
         if: always()
         uses: actions/upload-artifact@v4
