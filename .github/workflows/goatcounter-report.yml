@@ -37,8 +37,12 @@ jobs:
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
           local_now = now.astimezone(ZoneInfo("Europe/Berlin"))
-          start_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=6)
+          # Use seven completed local calendar days so GoatCounter and GA4
+          # compare the same inclusive date range (GA4 reports by calendar day).
+          end_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
+          start_local = end_local - datetime.timedelta(days=7)
           start = start_local.astimezone(datetime.timezone.utc)
+          end = end_local.astimezone(datetime.timezone.utc)
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
           def get(path, params=None):
@@ -49,18 +53,18 @@ jobs:
               with urllib.request.urlopen(req, timeout=30) as response:
                   return json.loads(response.read().decode("utf-8"))
 
-          params = {"start": start.isoformat(), "end": now.isoformat()}
+          params = {"start": start.isoformat(), "end": end.isoformat()}
           report = {
               "generated_at_utc": now.isoformat(),
               "period_start_utc": start.isoformat(),
-              "period_end_utc": now.isoformat(),
+              "period_end_utc": end.isoformat(),
               "site": site,
               "data": {}
           }
 
           endpoints = {
               "total": ("/stats/total", params),
-              "hits": ("/stats/hits", {"start": start.isoformat(), "end": now.isoformat(), "limit": 100}),
+              "hits": ("/stats/hits", {"start": start.isoformat(), "end": end.isoformat(), "limit": 100}),
               "referrers": ("/stats/toprefs", params),
               "campaigns": ("/stats/campaigns", params),
               "countries": ("/stats/locations", params),
@@ -185,8 +189,8 @@ jobs:
           lines.append("- Estes eventos contam chegadas com parâmetros UTM reconhecidos; não devem ser somados aos referenciadores nem comparados diretamente com sessões do GA4.")
 
           lines += ["", "### Validação GA4"]
-          lines.append("- Este workflow ainda não consulta a API do GA4; por isso, não apresenta totais GA4 nem declara a diferença resolvida.")
-          lines.append("- A comparação exige o mesmo intervalo e fuso horário e métricas equivalentes: visualizações GoatCounter vs page_view GA4; eventos UTM vs campaign_landing GA4; sessões apenas vs sessões.")
+          lines.append("- A reconciliação com a API do GA4 é executada no passo seguinte deste workflow.")
+          lines.append("- Se a credencial GA4 não estiver configurada, o relatório assinala a integração como pendente; não considera a diferença resolvida.")
 
           details = report["data"].get("location_details", {})
           lines += ["", "### Regiões disponíveis por país"]
@@ -234,7 +238,8 @@ jobs:
           gc = json.loads(pathlib.Path("goatcounter-report.json").read_text())
           tz = ZoneInfo("Europe/Berlin")
           start = datetime.datetime.fromisoformat(gc["period_start_utc"]).astimezone(tz).date().isoformat()
-          end = datetime.datetime.fromisoformat(gc["period_end_utc"]).astimezone(tz).date().isoformat()
+          # GA4 endDate is inclusive; subtract one second from the exclusive UTC end.
+          end = (datetime.datetime.fromisoformat(gc["period_end_utc"]) - datetime.timedelta(seconds=1)).astimezone(tz).date().isoformat()
           endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runReport"
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
