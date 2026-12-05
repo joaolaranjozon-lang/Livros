@@ -38,10 +38,11 @@ jobs:
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
           local_now = now.astimezone(ZoneInfo("Europe/Berlin"))
-          # Use seven completed local calendar days so GoatCounter and GA4
-          # compare the same inclusive date range (GA4 reports by calendar day).
-          end_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
-          start_local = end_local - datetime.timedelta(days=7)
+          # Use the same 30 local calendar dates in GoatCounter and GA4,
+          # including today. GA4 date ranges are inclusive; the UTC end below
+          # is the next local midnight, so both APIs cover identical dates.
+          start_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=29)
+          end_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(days=1)
           start = start_local.astimezone(datetime.timezone.utc)
           end = end_local.astimezone(datetime.timezone.utc)
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -115,7 +116,7 @@ jobs:
           total = report["data"].get("total", {})
           hits = report["data"].get("hits", {})
           lines = [
-              "## GoatCounter — últimos 7 dias",
+              "## GoatCounter — últimos 30 dias",
               f"- Período UTC: {start:%Y-%m-%d %H:%M} a {end:%Y-%m-%d %H:%M}",
               f"- Total de registos (pageviews + eventos): **{total.get('total', 'não disponível')}**",
               f"- Pageviews (sem eventos): **{int(total['total']) - int(total['total_events']) if isinstance(total.get('total'), int) and isinstance(total.get('total_events'), int) else 'não disponível'}**",
@@ -287,29 +288,41 @@ jobs:
               ["sessionSource","sessionMedium","sessionCampaignName"],
               ["sessions","activeUsers","screenPageViews","eventCount"]
           )
+          # A source-only breakdown avoids possible non-additivity when GA4
+          # splits the same source across medium/campaign combinations.
+          sources_by_source = report(
+              ["sessionSource"],
+              ["sessions","activeUsers","screenPageViews","eventCount"]
+          )
           campaign = report(["eventName"], ["eventCount"])
           cities = report(["city"], ["sessions","activeUsers","screenPageViews"])
           # Diagnóstico: janela mais ampla e dados em tempo real.
           today = datetime.datetime.now(tz).date()
           diagnostic_30d = report(
               [], ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           daily_30d = report(
               ["date"], ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           sources_30d = report(
               ["sessionSource","sessionMedium","sessionCampaignName"],
               ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
+                          "endDate": today.isoformat()}
+          )
+          sources_by_source_30d = report(
+              ["sessionSource"],
+              ["sessions","activeUsers","screenPageViews","eventCount"],
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           cities_30d = report(
               ["city"], ["sessions","activeUsers","screenPageViews"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           realtime_endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runRealtimeReport"
@@ -340,9 +353,12 @@ jobs:
               "totals": unpack(totals, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "sources": unpack(sources, ["sessionSource","sessionMedium","sessionCampaignName"],
                                 ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "sources_by_source": unpack(sources_by_source, ["sessionSource"],
+                                          ["sessions","activeUsers","screenPageViews","eventCount"]),
               "api_quality": {
                   "totals": api_quality(totals),
                   "sources": api_quality(sources),
+                  "sources_by_source": api_quality(sources_by_source),
                   "daily_30d": api_quality(daily_30d),
                   "sources_30d": api_quality(sources_30d)
               },
@@ -351,6 +367,7 @@ jobs:
               "diagnostic_30d": unpack(diagnostic_30d, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "daily_30d": unpack(daily_30d, ["date"], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "sources_30d": unpack(sources_30d, ["sessionSource","sessionMedium","sessionCampaignName"], ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "sources_by_source_30d": unpack(sources_by_source, ["sessionSource"], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "cities_30d": unpack(cities_30d, ["city"], ["sessions","activeUsers","screenPageViews"]),
               "realtime_last_30_minutes": realtime_rows
           }
@@ -367,11 +384,11 @@ jobs:
                           if x.get("eventName") == "campaign_landing"
                           or x.get("eventName","").startswith("campaign_landing_")]
           landing = sum(x.get("eventCount",0) for x in landing_rows)
-          source_sessions_sum = sum(x.get("sessions",0) for x in ga4["sources"])
-          source_views_sum = sum(x.get("screenPageViews",0) for x in ga4["sources"])
+          source_sessions_sum = sum(x.get("sessions",0) for x in ga4["sources_by_source"])
+          source_views_sum = sum(x.get("screenPageViews",0) for x in ga4["sources_by_source"])
           source_sessions_delta = source_sessions_sum - total.get("sessions",0)
           source_views_delta = source_views_sum - ga_views
-          source_quality = ga4["api_quality"]["sources"]
+          source_quality = ga4["api_quality"]["sources_by_source"]
           source_data_loss = bool(source_quality.get("subjectToThresholding") or source_quality.get("dataLossFromOtherRow") or source_quality.get("samplingMetadatas"))
 
           lines = [
@@ -404,6 +421,24 @@ jobs:
           lines.append("#### Origens GA4 — últimos 30 dias")
           for row in ga4["sources_30d"]:
               lines.append(f"- {row.get('sessionSource','(not set)')} / {row.get('sessionMedium','(not set)')}: {row.get('sessions',0)} sessões; {row.get('screenPageViews',0)} visualizações; campanha: {row.get('sessionCampaignName','(not set)')}")
+          lines.append("")
+          ga4_source_aliases = {
+              "whatsapp": "WhatsApp", "web.whatsapp.com": "WhatsApp",
+              "instagram": "Instagram", "l.instagram.com": "Instagram",
+              "facebook": "Facebook", "m.facebook.com": "Facebook",
+              "l.facebook.com": "Facebook", "lm.facebook.com": "Facebook",
+              "google": "Google", "google.de": "Google"
+          }
+          ga4_source_totals = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0, "Google": 0}
+          for row in ga4["sources_by_source_30d"]:
+              source_name = (row.get("sessionSource") or "").strip().lower()
+              normalized_source = ga4_source_aliases.get(source_name)
+              if normalized_source:
+                  ga4_source_totals[normalized_source] += row.get("sessions", 0)
+          lines.append("#### Resumo de sessões por origem — GA4")
+          for source_name in ("WhatsApp", "Instagram", "Facebook", "Google"):
+              lines.append(f"- {source_name}: **{ga4_source_totals[source_name]}** sessões")
+          lines.append("- Valores por origem são sessões atribuídas pelo GA4; não equivalem a eventos UTM do GoatCounter.")
           lines.append("")
           lines.append("#### Cidades GA4 — últimos 30 dias")
           city_rows = sorted(ga4["cities_30d"], key=lambda x: x.get("activeUsers",0), reverse=True)
