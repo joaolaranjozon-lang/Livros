@@ -1368,53 +1368,67 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) nav[aria-label="Pág
 html.modo-leitura-pt #root main > section:has(#ler-o-livro) > div > div > div.flex.items-center.gap-2,
 html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.flex.items-center.gap-2{display:none!important;}
 
-/* Revisão editorial da leitura: conserva as famílias tipográficas originais. */
+
+/* Estrutura editorial: tipografia original integralmente preservada. */
 #root main > section[aria-labelledby="ler-o-livro"] .book-page{
-  min-height:min(68vh,760px);padding-top:clamp(1.4rem,3.5vw,2.5rem);
-  padding-bottom:clamp(1.2rem,3vw,2rem);scroll-margin-top:1.5rem;
+  min-height:min(68vh,760px);
+  padding-top:clamp(1.4rem,3.5vw,2.5rem);
+  padding-bottom:clamp(1.2rem,3vw,2rem);
+  scroll-margin-top:1.5rem;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy{
-  width:100%;max-width:68ch;margin-inline:auto;line-height:1.9;
-  text-wrap:pretty;hyphens:auto;
+  width:100%;
+  max-width:68ch;
+  margin-inline:auto;
+  text-wrap:pretty;
+  hyphens:auto;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy>span{overflow-wrap:break-word}
-#root main > section[aria-labelledby="ler-o-livro"] .book-copy>span[data-line-kind="section-title"]{
-  color:var(--gold);letter-spacing:.2em;font-size:.82em;font-weight:600;
-  padding-top:.35em;padding-bottom:.35em;
-}
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy>span[data-line-kind="toc-title"]{
-  text-align:center;font-weight:600;letter-spacing:.2em;font-size:1.22em;padding-bottom:.35em;
+  text-align:center;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy>span[data-line-kind="toc-part"]{
-  color:var(--gold);font-size:.78em;font-weight:700;letter-spacing:.12em;
-  border-top:1px solid var(--line);padding-top:1.1em;margin-top:.25em;
+  border-top:1px solid var(--line);
+  padding-top:1.1em;
+  margin-top:.25em;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy>span[data-line-kind="toc-entry"]{
-  font-size:.94em;line-height:1.55;padding:.12em 0 .12em .65em;
+  padding-left:.65em;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-copy>span[data-line-kind="toc-dedication"]{
-  color:var(--gold);font-size:.8em;font-weight:700;letter-spacing:.16em;padding-top:.6em;
+  padding-top:.6em;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-page[data-book-page="2"] .book-copy>span[aria-hidden="true"]{
   height:.75em!important;
 }
 #root main > section[aria-labelledby="ler-o-livro"] .book-page h3{
-  border-top:1px solid var(--line);margin-top:2rem;padding-top:1rem;
+  border-top:1px solid var(--line);
+  margin-top:2rem;
+  padding-top:1rem;
 }
 #root main > section[aria-labelledby="ler-o-livro"] nav[aria-label="Páginas do livro"]{
   box-shadow:0 8px 26px rgba(28,33,29,.045);
 }
 #root main > section[aria-labelledby="ler-o-livro"] nav[aria-label="Páginas do livro"] button{
-  min-height:42px;touch-action:manipulation;
+  min-height:42px;
+  touch-action:manipulation;
 }
-#root main > section[aria-labelledby="ler-o-livro"] .space-y-14>:not([hidden])~:not([hidden]){margin-top:2.5rem}
+#root main > section[aria-labelledby="ler-o-livro"] .space-y-14>:not([hidden])~:not([hidden]){
+  margin-top:2.5rem;
+}
 @media(max-width:639px){
-  #root main > section[aria-labelledby="ler-o-livro"] .book-page{min-height:0;padding-top:1.35rem;padding-bottom:1.25rem}
-  #root main > section[aria-labelledby="ler-o-livro"] .book-copy{font-size:19px;line-height:1.82}
+  #root main > section[aria-labelledby="ler-o-livro"] .book-page{
+    min-height:0;
+    padding-top:1.35rem;
+    padding-bottom:1.25rem;
+  }
   #root main > section[aria-labelledby="ler-o-livro"] .book-page h3{margin-top:1.5rem}
 }
 @media(prefers-reduced-motion:reduce){
-  #root main > section[aria-labelledby="ler-o-livro"] *{scroll-behavior:auto!important;transition-duration:.01ms!important}
+  #root main > section[aria-labelledby="ler-o-livro"] *{
+    scroll-behavior:auto!important;
+    transition-duration:.01ms!important;
+  }
 }
 
 </style>
