@@ -1,6 +1,9 @@
 name: GoatCounter daily analytics
 
 on:
+  push:
+    paths:
+      - '.github/workflows/goatcounter-report.yml'
   workflow_dispatch:
   schedule:
     # Bremen local time in winter: 09:00, 15:00 and 21:00 (UTC+1).
