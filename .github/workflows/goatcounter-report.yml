@@ -38,10 +38,11 @@ jobs:
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
           local_now = now.astimezone(ZoneInfo("Europe/Berlin"))
-          # Use seven completed local calendar days so GoatCounter and GA4
-          # compare the same inclusive date range (GA4 reports by calendar day).
-          end_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0)
-          start_local = end_local - datetime.timedelta(days=7)
+          # Use the same 30 local calendar dates in GoatCounter and GA4,
+          # including today. GA4 date ranges are inclusive; the UTC end below
+          # is the next local midnight, so both APIs cover identical dates.
+          start_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=29)
+          end_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) + datetime.timedelta(days=1)
           start = start_local.astimezone(datetime.timezone.utc)
           end = end_local.astimezone(datetime.timezone.utc)
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
@@ -115,7 +116,7 @@ jobs:
           total = report["data"].get("total", {})
           hits = report["data"].get("hits", {})
           lines = [
-              "## GoatCounter — últimos 7 dias",
+              "## GoatCounter — últimos 30 dias",
               f"- Período UTC: {start:%Y-%m-%d %H:%M} a {end:%Y-%m-%d %H:%M}",
               f"- Total de registos (pageviews + eventos): **{total.get('total', 'não disponível')}**",
               f"- Pageviews (sem eventos): **{int(total['total']) - int(total['total_events']) if isinstance(total.get('total'), int) and isinstance(total.get('total_events'), int) else 'não disponível'}**",
@@ -293,7 +294,7 @@ jobs:
           today = datetime.datetime.now(tz).date()
           diagnostic_30d = report(
               [], ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           daily_30d = report(
@@ -404,6 +405,24 @@ jobs:
           lines.append("#### Origens GA4 — últimos 30 dias")
           for row in ga4["sources_30d"]:
               lines.append(f"- {row.get('sessionSource','(not set)')} / {row.get('sessionMedium','(not set)')}: {row.get('sessions',0)} sessões; {row.get('screenPageViews',0)} visualizações; campanha: {row.get('sessionCampaignName','(not set)')}")
+          lines.append("")
+          ga4_source_aliases = {
+              "whatsapp": "WhatsApp", "web.whatsapp.com": "WhatsApp",
+              "instagram": "Instagram", "l.instagram.com": "Instagram",
+              "facebook": "Facebook", "m.facebook.com": "Facebook",
+              "l.facebook.com": "Facebook", "lm.facebook.com": "Facebook",
+              "google": "Google", "google.de": "Google"
+          }
+          ga4_source_totals = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0, "Google": 0}
+          for row in ga4["sources_30d"]:
+              source_name = (row.get("sessionSource") or "").strip().lower()
+              normalized_source = ga4_source_aliases.get(source_name)
+              if normalized_source:
+                  ga4_source_totals[normalized_source] += row.get("sessions", 0)
+          lines.append("#### Resumo de sessões por origem — GA4")
+          for source_name in ("WhatsApp", "Instagram", "Facebook", "Google"):
+              lines.append(f"- {source_name}: **{ga4_source_totals[source_name]}** sessões")
+          lines.append("- Valores por origem são sessões atribuídas pelo GA4; não equivalem a eventos UTM do GoatCounter.")
           lines.append("")
           lines.append("#### Cidades GA4 — últimos 30 dias")
           city_rows = sorted(ga4["cities_30d"], key=lambda x: x.get("activeUsers",0), reverse=True)
