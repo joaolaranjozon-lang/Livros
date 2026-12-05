@@ -230,7 +230,18 @@
 
   document.querySelectorAll("[data-pdf-event]").forEach(function(link){
     link.addEventListener("click",function(){
-      sendGoatCounterEvent(link.getAttribute("data-pdf-event"),link.getAttribute("data-pdf-title"));
+      var eventName = link.getAttribute("data-pdf-event");
+      var eventTitle = link.getAttribute("data-pdf-title") || "Clique para abrir o PDF";
+      sendGoatCounterEvent(eventName,eventTitle);
+      if(typeof window.gtag === "function"){
+        window.gtag("event","click_book_pdf",{
+          file_url: link.href,
+          language: eventName.indexOf("-de") !== -1 ? "de" : "pt",
+          event_category: "book",
+          event_label: eventTitle,
+          transport_type: "beacon"
+        });
+      }
     });
   });
 })();
