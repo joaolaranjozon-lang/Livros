@@ -22,7 +22,7 @@ jobs:
           GOATCOUNTER_SITE: diamantino
         run: |
           python - <<'PY'
-          import os, json, urllib.request, urllib.parse, datetime, pathlib, sys, time
+          import os, json, urllib.request, urllib.parse, datetime, pathlib, sys, time, re
           raw_token = os.environ.get("GOATCOUNTER_API_KEY", "")
           token = raw_token.split("→", 1)[0].strip()
           site = os.environ.get("GOATCOUNTER_SITE", "diamantino").strip()
