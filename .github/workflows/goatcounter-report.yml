@@ -305,18 +305,24 @@ jobs:
           )
           daily_30d = report(
               ["date"], ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           sources_30d = report(
               ["sessionSource","sessionMedium","sessionCampaignName"],
               ["sessions","activeUsers","screenPageViews","eventCount"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
+                          "endDate": today.isoformat()}
+          )
+          sources_by_source_30d = report(
+              ["sessionSource"],
+              ["sessions","activeUsers","screenPageViews","eventCount"],
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           cities_30d = report(
               ["city"], ["sessions","activeUsers","screenPageViews"],
-              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+              date_range={"startDate": (today-datetime.timedelta(days=29)).isoformat(),
                           "endDate": today.isoformat()}
           )
           realtime_endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runRealtimeReport"
