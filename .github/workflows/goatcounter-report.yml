@@ -23,6 +23,7 @@ jobs:
         run: |
           python - <<'PY'
           import os, json, urllib.request, urllib.parse, datetime, pathlib, sys, time, re
+          from zoneinfo import ZoneInfo
           raw_token = os.environ.get("GOATCOUNTER_API_KEY", "")
           token = raw_token.split("→", 1)[0].strip()
           site = os.environ.get("GOATCOUNTER_SITE", "diamantino").strip()
@@ -35,7 +36,9 @@ jobs:
 
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
-          start = now - datetime.timedelta(days=7)
+          local_now = now.astimezone(ZoneInfo("Europe/Berlin"))
+          start_local = local_now.replace(hour=0, minute=0, second=0, microsecond=0) - datetime.timedelta(days=6)
+          start = start_local.astimezone(datetime.timezone.utc)
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
           def get(path, params=None):
@@ -57,7 +60,7 @@ jobs:
 
           endpoints = {
               "total": ("/stats/total", params),
-              "hits": ("/stats/hits", {"start": start.isoformat()}),
+              "hits": ("/stats/hits", {"start": start.isoformat(), "end": now.isoformat(), "limit": 100}),
               "referrers": ("/stats/toprefs", params),
               "campaigns": ("/stats/campaigns", params),
               "countries": ("/stats/locations", params),
@@ -109,7 +112,8 @@ jobs:
           lines = [
               "## GoatCounter — últimos 7 dias",
               f"- Período UTC: {start:%Y-%m-%d %H:%M} a {now:%Y-%m-%d %H:%M}",
-              f"- Total: **{total.get('total', 'não disponível')}**",
+              f"- Total de registos (pageviews + eventos): **{total.get('total', 'não disponível')}**",
+              f"- Pageviews (sem eventos): **{int(total['total']) - int(total['total_events']) if isinstance(total.get('total'), int) and isinstance(total.get('total_events'), int) else 'não disponível'}**",
               f"- Eventos: **{total.get('total_events', 'não disponível')}**",
               "",
               "### Estado das consultas"
@@ -119,7 +123,7 @@ jobs:
               detail = value.get("fetch_error", "") if isinstance(value, dict) else ""
               lines.append(f"- {name}: {status} {detail}")
 
-          lines += top_lines("Páginas e eventos (listagem limitada pelo GoatCounter)", hits, key="hits", limit=30)
+          lines += top_lines("Páginas e eventos", hits, key="hits", limit=100)
           for name, title in [
               ("referrers", "Origens brutas (antes da normalização)"),
               ("campaigns", "Nomes de campanhas UTM"),
@@ -173,7 +177,7 @@ jobs:
               event_path = (row.get("path") or "").strip().lower()
               match = re.match(r"^campanha-(whatsapp|instagram|facebook)(?:-|$)", event_path)
               if match:
-                  key = match.group(1).capitalize()
+                  key = {"whatsapp": "WhatsApp", "instagram": "Instagram", "facebook": "Facebook"}[match.group(1)]
                   campaign_events[key] += int(row.get("count", 0) or 0)
           lines += ["", "### Eventos de chegada identificados por UTM (não são sessões)"]
           for source in ("WhatsApp", "Instagram", "Facebook"):
