@@ -32,16 +32,8 @@ jobs:
               pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(msg)
               print("GOATCOUNTER_API_KEY is not configured.")
               sys.exit(0)
-          try:
-              token.encode("ascii")
-          except UnicodeEncodeError:
-              msg = ("## GoatCounter — chave API inválida\n\n"
-                     "O secret contém caracteres não ASCII. Cria uma nova API key em GoatCounter → User → API "
-                     "e substitui o valor do secret `GOATCOUNTER_API_KEY` no GitHub. "
-                     "Não partilhes a chave no chat.\n")
-              pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text(msg)
-              print("API key contains non-ASCII characters; request not sent.")
-              sys.exit(1)
+          # Não rejeitar a chave apenas por conter Unicode: testar a autenticação real
+          # em /me e deixar a API devolver o estado HTTP exacto.
 
           base = f"https://{site}.goatcounter.com/api/v0"
           now = datetime.datetime.now(datetime.timezone.utc).replace(minute=0, second=0, microsecond=0)
