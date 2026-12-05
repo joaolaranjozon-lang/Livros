@@ -250,9 +250,9 @@ jobs:
           endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runReport"
           headers = {"Authorization": f"Bearer {token}", "Content-Type": "application/json"}
 
-          def report(dimensions, metrics, dimension_filter=None):
+          def report(dimensions, metrics, dimension_filter=None, date_range=None):
               body = {
-                  "dateRanges": [{"startDate": start, "endDate": end}],
+                  "dateRanges": [date_range or {"startDate": start, "endDate": end}],
                   "dimensions": [{"name": x} for x in dimensions],
                   "metrics": [{"name": x} for x in metrics],
                   "limit": 1000
@@ -279,6 +279,34 @@ jobs:
           )
           campaign = report(["eventName"], ["eventCount"])
           cities = report(["city"], ["sessions","activeUsers","screenPageViews"])
+          # Diagnóstico: janela mais ampla e dados em tempo real.
+          today = datetime.datetime.now(tz).date()
+          diagnostic_30d = report(
+              [], ["sessions","activeUsers","screenPageViews","eventCount"],
+              date_range={"startDate": (today-datetime.timedelta(days=30)).isoformat(),
+                          "endDate": today.isoformat()}
+          )
+          realtime_endpoint = f"https://analyticsdata.googleapis.com/v1beta/properties/{prop}:runRealtimeReport"
+          realtime_response = requests.post(
+              realtime_endpoint, headers=headers,
+              json={
+                  "metrics": [{"name": "activeUsers"}],
+                  "dimensions": [{"name": "unifiedScreenName"}, {"name": "country"}],
+                  "minuteRanges": [{"name": "last30Minutes", "startMinutesAgo": 29, "endMinutesAgo": 0}],
+                  "limit": 100
+              }, timeout=60
+          )
+          realtime_response.raise_for_status()
+          realtime_data = realtime_response.json()
+          realtime_rows = []
+          for row in realtime_data.get("rows", []):
+              dims = row.get("dimensionValues", [])
+              mets = row.get("metricValues", [])
+              realtime_rows.append({
+                  "screenName": dims[0].get("value", "") if len(dims)>0 else "",
+                  "country": dims[1].get("value", "") if len(dims)>1 else "",
+                  "activeUsers": int(float(mets[0].get("value", "0") or 0)) if mets else 0
+              })
 
           ga4 = {
               "property_id": prop, "timezone": "Europe/Berlin",
@@ -287,7 +315,9 @@ jobs:
               "sources": unpack(sources, ["sessionSource","sessionMedium","sessionCampaignName"],
                                 ["sessions","activeUsers","screenPageViews","eventCount"]),
               "campaign_landing": unpack(campaign, ["eventName"], ["eventCount"]),
-              "cities": unpack(cities, ["city"], ["sessions","activeUsers","screenPageViews"])
+              "cities": unpack(cities, ["city"], ["sessions","activeUsers","screenPageViews"]),
+              "diagnostic_30d": unpack(diagnostic_30d, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "realtime_last_30_minutes": realtime_rows
           }
           pathlib.Path("ga4-report.json").write_text(json.dumps(ga4,ensure_ascii=False,indent=2))
 
@@ -314,6 +344,10 @@ jobs:
               f"| Utilizadores ativos | — | {total.get('activeUsers',0)} | — |",
               f"| Evento campaign_landing | — | {landing} | — |",
               "",
+              "#### Diagnóstico de recolha GA4",
+              f"- Últimos 30 dias: {ga4['diagnostic_30d'][0] if ga4['diagnostic_30d'] else 'sem dados'}",
+              f"- Utilizadores ativos em tempo real (últimos 30 minutos): {sum(x.get('activeUsers',0) for x in ga4['realtime_last_30_minutes'])}",
+              "",
               "#### Sessões por origem GA4"
           ]
           for row in ga4["sources"]:
@@ -325,6 +359,8 @@ jobs:
           city_rows = sorted(ga4["cities"], key=lambda x: x.get("activeUsers",0), reverse=True)
           for row in city_rows[:30]:
               lines.append(f"- {row.get(chr(99)+chr(105)+chr(116)+chr(121), chr(40)+chr(110)+chr(111)+chr(116)+chr(32)+chr(115)+chr(101)+chr(116)+chr(41))}: {row.get(chr(97)+chr(99)+chr(116)+chr(105)+chr(118)+chr(101)+chr(85)+chr(115)+chr(101)+chr(114)+chr(115),0)} utilizadores ativos; {row.get(chr(115)+chr(101)+chr(115)+chr(115)+chr(105)+chr(111)+chr(110)+chr(115),0)} sessões; {row.get(chr(115)+chr(99)+chr(114)+chr(101)+chr(101)+chr(110)+chr(80)+chr(97)+chr(103)+chr(101)+chr(86)+chr(105)+chr(101)+chr(119)+chr(115),0)} visualizações")
+          for row in ga4["realtime_last_30_minutes"]:
+              lines.append(f"- Tempo real — {row.get('screenName','(sem página)')} / {row.get('country','(sem país)')}: {row.get('activeUsers',0)} utilizadores ativos")
           lines.append("- A localização é aproximada e pode surgir como (not set), dependendo das definições de privacidade e da disponibilidade do Google.")
           lines.append("")
           lines.append("#### Chegadas sociais identificadas por evento GA4")
