@@ -263,6 +263,16 @@ jobs:
               response.raise_for_status()
               return response.json()
 
+          def api_quality(data):
+              meta = data.get("metadata", {}) or {}
+              return {
+                  "rowCount": data.get("rowCount"),
+                  "subjectToThresholding": meta.get("subjectToThresholding", False),
+                  "dataLossFromOtherRow": meta.get("dataLossFromOtherRow", False),
+                  "samplingMetadatas": meta.get("samplingMetadatas", []),
+                  "schemaRestrictionResponse": meta.get("schemaRestrictionResponse", {})
+              }
+
           def unpack(data, dims, mets):
               rows=[]
               for row in data.get("rows", []):
@@ -330,6 +340,12 @@ jobs:
               "totals": unpack(totals, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "sources": unpack(sources, ["sessionSource","sessionMedium","sessionCampaignName"],
                                 ["sessions","activeUsers","screenPageViews","eventCount"]),
+              "api_quality": {
+                  "totals": api_quality(totals),
+                  "sources": api_quality(sources),
+                  "daily_30d": api_quality(daily_30d),
+                  "sources_30d": api_quality(sources_30d)
+              },
               "campaign_landing": unpack(campaign, ["eventName"], ["eventCount"]),
               "cities": unpack(cities, ["city"], ["sessions","activeUsers","screenPageViews"]),
               "diagnostic_30d": unpack(diagnostic_30d, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
@@ -351,6 +367,12 @@ jobs:
                           if x.get("eventName") == "campaign_landing"
                           or x.get("eventName","").startswith("campaign_landing_")]
           landing = sum(x.get("eventCount",0) for x in landing_rows)
+          source_sessions_sum = sum(x.get("sessions",0) for x in ga4["sources"])
+          source_views_sum = sum(x.get("screenPageViews",0) for x in ga4["sources"])
+          source_sessions_delta = source_sessions_sum - total.get("sessions",0)
+          source_views_delta = source_views_sum - ga_views
+          source_quality = ga4["api_quality"]["sources"]
+          source_data_loss = bool(source_quality.get("subjectToThresholding") or source_quality.get("dataLossFromOtherRow") or source_quality.get("samplingMetadatas"))
 
           lines = [
               "", "### Reconciliação GoatCounter ↔ GA4",
@@ -362,6 +384,13 @@ jobs:
               f"| Sessões | — | {total.get('sessions',0)} | — |",
               f"| Utilizadores ativos | — | {total.get('activeUsers',0)} | — |",
               f"| Evento campaign_landing | — | {landing} | — |",
+              "",
+              "#### Verificação dos totais por origem GA4",
+              f"- Soma das sessões por origem: **{source_sessions_sum}**; total agregado: **{total.get('sessions',0)}**; diferença: **{source_sessions_delta}**.",
+              f"- Soma das visualizações por origem: **{source_views_sum}**; total agregado: **{ga_views}**; diferença: **{source_views_delta}**.",
+              f"- Linhas devolvidas pela consulta de origens: **{source_quality.get('rowCount','não indicado')}**.",
+              f"- Sinalização de perda/limitação na consulta de origens: **{'SIM' if source_data_loss else 'não indicada pela API'}**.",
+              "- Se houver diferença, o relatório conserva o total agregado como referência e assinala a decomposição por origem como incompleta; não distribui nem inventa o valor em falta.",
               "",
               "#### Diagnóstico de recolha GA4",
               f"- Últimos 30 dias: {ga4['diagnostic_30d'][0] if ga4['diagnostic_30d'] else 'sem dados'}",
@@ -389,9 +418,11 @@ jobs:
               lines.append(f"- {row.get('eventName')}: {row.get('eventCount',0)}")
           lines += [
               "",
-              "Nota: visualizações e eventos são comparados separadamente. Sessões não são somadas às visualizações; "
-              "eventos campaign_landing são chegadas identificadas, não sessões. As origens do GoatCounter são "
-              "referenciadores/eventos UTM e não devem ser somadas como se fossem sessões GA4."
+              "Nota metodológica: o período é fechado e idêntico nas duas plataformas, em dias de calendário Europe/Berlin. "
+              "GoatCounter e GA4 usam mecanismos de recolha e filtragem diferentes, pelo que a diferença de pageviews é "
+              "um controlo de consistência, não uma obrigação de igualdade. O eventCount do GA4 inclui eventos automáticos "
+              "e personalizados e não é diretamente equivalente ao total_events do GoatCounter. Sessões e utilizadores "
+              "são métricas próprias do GA4. Eventos campaign_landing são chegadas identificadas, não sessões."
           ]
           with open(os.environ["GITHUB_STEP_SUMMARY"],"a") as out:
               out.write("\n".join(lines)+"\n")
