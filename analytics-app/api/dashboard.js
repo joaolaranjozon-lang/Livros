@@ -3,6 +3,8 @@ const crypto = require("node:crypto");
 const TZ = "Europe/Berlin";
 const PROPERTY = process.env.GA4_PROPERTY_ID || "567522129";
 const SITE = (process.env.GOATCOUNTER_SITE || "diamantino").trim();
+const dashboardCache = new Map();
+const delay = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 function localDate(date = new Date()) {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -47,12 +49,18 @@ async function goat(path, params) {
   for (const [key, value] of Object.entries(params || {})) {
     url.searchParams.set(key, String(value));
   }
-  const response = await fetch(url, {
-    headers: {
-      Authorization: "Bearer " + process.env.GOATCOUNTER_API_TOKEN,
-      Accept: "application/json"
-    }
-  });
+  let response;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    response = await fetch(url, {
+      headers: {
+        Authorization: "Bearer " + process.env.GOATCOUNTER_API_TOKEN,
+        Accept: "application/json"
+      }
+    });
+    if (response.status !== 429) break;
+    const retryAfter = Number(response.headers.get("retry-after") || 0);
+    await delay(Math.max(retryAfter * 1000, 1200 * (attempt + 1)));
+  }
   if (!response.ok) throw new Error("GoatCounter API status " + response.status);
   return response.json();
 }
@@ -129,6 +137,10 @@ module.exports = async function handler(req, res) {
   const range = String(req.query.range || "30d");
   const days = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 0;
   if (!days) return res.status(400).json({ error: "Período inválido." });
+  const cached = dashboardCache.get(range);
+  if (cached && Date.now() - cached.at < 60_000) {
+    return res.status(200).json(cached.payload);
+  }
 
   try {
     const today = localDate();
@@ -136,13 +148,16 @@ module.exports = async function handler(req, res) {
     const endExclusive = shiftDate(today, 1);
     const gcParams = { start: localMidnightISO(start), end: localMidnightISO(endExclusive) };
 
-    const [total, hits, refs, campaigns, countries] = await Promise.all([
-      goat("/stats/total", gcParams),
-      goat("/stats/hits", { ...gcParams, limit: 100 }),
-      goat("/stats/toprefs", gcParams),
-      goat("/stats/campaigns", gcParams),
-      goat("/stats/locations", gcParams)
-    ]);
+    // GoatCounter may throttle bursts. Fetch sequentially and reuse the result briefly.
+    const total = await goat("/stats/total", gcParams);
+    await delay(700);
+    const hits = await goat("/stats/hits", { ...gcParams, limit: 100 });
+    await delay(700);
+    const refs = await goat("/stats/toprefs", gcParams);
+    await delay(700);
+    const campaigns = await goat("/stats/campaigns", gcParams);
+    await delay(700);
+    const countries = await goat("/stats/locations", gcParams);
 
     const token = await googleToken();
     const [totals, daily, sources, gaCampaigns, cities, live] = await Promise.all([
@@ -172,7 +187,7 @@ module.exports = async function handler(req, res) {
       name: x.path || x.name || "(evento sem nome)", count: Number(x.count || 0)
     }));
 
-    return res.status(200).json({
+    const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
       goatcounter: {
@@ -202,7 +217,9 @@ module.exports = async function handler(req, res) {
         pageviews: { goatcounter: goatViews, ga4: ga.pageviews, difference: ga.pageviews - goatViews },
         events: { goatcounter: goatEvents, ga4: ga.eventCount, difference: ga.eventCount - goatEvents }
       }
-    });
+    };
+    dashboardCache.set(range, { at: Date.now(), payload });
+    return res.status(200).json(payload);
   } catch (error) {
     console.error("Analytics API failure:", error.message);
     return res.status(502).json({ error: "Falha ao obter dados. Verificar as integrações no servidor." });
