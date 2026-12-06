@@ -244,8 +244,10 @@ function render(d){
   {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/.test(x.name)},
   {title:"Escolha do idioma",match:x=>/^Escolha do idioma - (Português|Alemão)$/.test(x.name)},
   {title:"Início da leitura",match:x=>/^Início da leitura - (PT|DE)$/.test(x.name)},
-  {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Conclusão de Visualização e Leitura",match:x=>/^Conclusão (da visualização|da leitura online|da leitura PDF) - (Português|Alemão|PT|DE)$/.test(x.name)}
+  {title:"Aberturas do livro · Português",match:x=>/^Ler (online|PDF) - PT$/i.test(x.name)},
+  {title:"Aberturas do livro · Alemão",match:x=>/^Ler (online|PDF) - DE$/i.test(x.name)},
+  {title:"Conclusões · Português",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
+  {title:"Conclusões · Alemão",match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
