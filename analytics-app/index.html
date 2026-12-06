@@ -56,7 +56,22 @@ function listBars(target, rows, valueKey="count", nameKey="name"){
  target.innerHTML=rows.slice(0,8).map(x=>'<div class="barrow"><span title="'+esc(x[nameKey]||"Sem identificação")+'">'+esc(x[nameKey]||"Sem identificação")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function cleanPageLabel(value){const label=String(value??"").trim().replace(/^\/+|\/+$/g,"").trim();return label||"Início"}
+function cleanPageLabel(value){
+ const raw=String(value??"").trim();
+ const path=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"");
+ if(!path)return "Início";
+ const slug=path.split("/").pop().replace(/\.[a-z0-9]+$/i,"").toLowerCase();
+ const isPdf=/(^|[-_ ])pdf($|[-_ ])/.test(slug)||slug.includes("pdf");
+ const isGerman=/(^|[-_ ])(de|deutsch)($|[-_ ])/.test(slug)||slug.startsWith("lesen")||slug.includes("lesen-");
+ const isPortuguese=/(^|[-_ ])(pt|pt-pt|portugues)($|[-_ ])/.test(slug)||slug.startsWith("ler-")||slug==="ler";
+ if(isPdf && isGerman)return "Ler PDF - DE";
+ if(isPdf && isPortuguese)return "Ler PDF - PT";
+ if(!isPdf && isGerman && /(lesen|online|read)/.test(slug))return "Ler online - DE";
+ if(!isPdf && isPortuguese && /(ler|online|read)/.test(slug))return "Ler online - PT";
+ if(slug==="lesen"||slug==="lesen-online")return "Ler online - DE";
+ if(slug==="ler"||slug==="ler-online")return "Ler online - PT";
+ return slug.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase())||"Início";
+}
 function trend(rows){
  if(!rows?.length){el("trend").innerHTML='<div class="empty">Sem dados diários.</div>';return}
  const w=620,h=205,p=28,vals=rows.map(x=>Number(x.pageviews||0)),max=Math.max(1,...vals),step=(w-p*2)/Math.max(1,vals.length-1);
