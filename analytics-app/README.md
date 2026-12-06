@@ -38,6 +38,14 @@ O Measurement ID \`G-6KMC9FWBNE\` não é o Property ID da Data API. O Property 
 
 Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4, atividade em tempo real e reconciliação GoatCounter ↔ GA4.
 
+### Interpretação das métricas
+
+- **GoatCounter — registos totais:** contagem de registos/hits agregados devolvida pela API; não deve ser interpretada como pessoas ou visitantes únicos.
+- **Registos de páginas e registos de eventos:** apresentados separadamente para evitar misturar visualizações com ações instrumentadas.
+- **GA4 — utilizadores ativos, sessões, visualizações e eventos:** métricas distintas; não somar nem comparar como se tivessem a mesma definição.
+- **Qualidade dos dados:** o painel assinala quando a soma das sessões por origem diverge do total de sessões GA4 e quando o relatório diário não devolve linhas para todos os dias do período. Dias sem linhas são mostrados a zero, sem presumir automaticamente falha de recolha.
+- **Campanhas:** a discriminação por origem/campanha é apresentada como devolvida pelas plataformas; diferenças de agregação devem ser investigadas e não corrigidas por estimativas.
+
 ## Testes antes de considerar concluído
 
 1. Confirmar autenticação Vercel no painel e endpoint.
