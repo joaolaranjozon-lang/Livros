@@ -1479,7 +1479,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 })();
 
 (function () {
-  var completed = false;
+  var completed = {};
 
   function getCurrentLanguage() {
     var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
@@ -1495,9 +1495,9 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     while (pending.length) window.goatcounter.count(pending.shift());
   }
   function markCompleted() {
-    if (completed) return;
-    completed = true;
     var lang = getCurrentLanguage();
+    if (completed[lang]) return;
+    completed[lang] = true;
     var event = {
       path: "livro-" + lang + "-online-fim",
       title: lang === "de" ? "German online book reached the end" : "Portuguese online book reached the end",
