@@ -60,3 +60,26 @@ Os valores acima são apenas um exemplo de estrutura, não dados reais.
 ## Fontes de dados já existentes
 
 O workflow `.github/workflows/goatcounter-report.yml` já recolhe dados GoatCounter e GA4, gera relatórios JSON e reconcilia os períodos em Europe/Berlin. O painel deve reutilizar essa lógica e não expor os artefactos de relatório num site público.
+
+
+## Integração do Worker
+
+O ficheiro `worker.js` é a API, não é ainda uma API publicada. Para a colocar em produção:
+
+1. Criar um Worker gratuito na conta Cloudflare que controla o domínio do painel.
+2. Publicar `analytics-app/worker.js` como código do Worker.
+3. Definir as variáveis `GOATCOUNTER_SITE=diamantino`, `GA4_PROPERTY_ID=567522129` e `ALLOWED_ORIGIN` (origem HTTPS exata do painel privado).
+4. Criar os secrets do Worker `GOATCOUNTER_API_TOKEN` e `GA4_SERVICE_ACCOUNT_JSON`. O primeiro deve ser copiado do secret já existente `GOATCOUNTER_API_KEY` no GitHub; o segundo deve ser o JSON integral da conta de serviço Google. Nunca colocar estes valores no código, no HTML, em commits ou em mensagens.
+5. Conceder à conta de serviço acesso de leitura à propriedade GA4 567522129.
+6. Criar uma aplicação Cloudflare Access para proteger o hostname do Worker e o hostname do painel, permitindo apenas a identidade autorizada. A validação CORS no Worker não substitui o Access.
+7. Definir `meta[name="analytics-api"]` no HTML com a origem HTTPS do Worker, testar os três períodos e confirmar os totais antes de retirar o aviso de configuração.
+
+O ID `567522129` é o Property ID utilizado pelo workflow de reconciliação existente. Não é o Measurement ID `G-6KMC9FWBNE`.
+
+## Validação automática
+
+O workflow `.github/workflows/analytics-app-check.yml` verifica a sintaxe do Worker com Node.js e procura marcadores de credenciais no frontend em cada alteração da aplicação.
+
+## Limitação atual
+
+O código e o painel estão versionados, mas não se deve declarar a aplicação operacional até existir um Worker publicado, uma aplicação Access ativa, credenciais configuradas como secrets e um teste real bem-sucedido. O repositório é público: relatórios com dados de visitantes nunca devem ser gravados no site ou publicados como artefactos públicos.
