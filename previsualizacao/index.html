@@ -1415,6 +1415,72 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   send("livro-" + lang + "-aberto", lang === "de" ? "German edition opened" : "Portuguese edition opened");
   flushGoatCounterEvents();
 
+  // Track the selected language and count completion only when the preview end is reached.
+  var completedLanguages = {};
+  function trackPreviewEvent(path, title, gaName, language) {
+    send(path, title);
+    if (typeof window.gtag === "function") {
+      window.gtag("event", gaName, {language: language, page_type: "book_preview"});
+    }
+  }
+  trackPreviewEvent(
+    "previsualizacao-idioma-" + lang + "-selecionado",
+    lang === "de" ? "Preview language selected: German" : "Preview language selected: Portuguese",
+    "preview_language_selected",
+    lang
+  );
+
+  document.addEventListener("click", function (event) {
+    var button = event.target && event.target.closest ? event.target.closest("button") : null;
+    if (!button) return;
+    var label = (button.textContent || "").trim().toLowerCase();
+    var nextLanguage = label === "deutsch" ? "de" : label === "português" || label === "portugues" ? "pt" : null;
+    if (!nextLanguage || nextLanguage === lang) return;
+    lang = nextLanguage;
+    trackPreviewEvent(
+      "previsualizacao-idioma-" + lang + "-selecionado",
+      lang === "de" ? "Preview language selected: German" : "Preview language selected: Portuguese",
+      "preview_language_selected",
+      lang
+    );
+  }, true);
+
+  function markPreviewCompleted() {
+    if (completedLanguages[lang]) return;
+    completedLanguages[lang] = true;
+    trackPreviewEvent(
+      "previsualizacao-" + lang + "-fim",
+      lang === "de" ? "German preview reached the end" : "Portuguese preview reached the end",
+      "preview_completed",
+      lang
+    );
+  }
+
+  function observePreviewEnd() {
+    var footer = document.querySelector("#root footer");
+    if (footer && "IntersectionObserver" in window) {
+      var endObserver = new IntersectionObserver(function (entries) {
+        if (entries.some(function (entry) { return entry.isIntersecting; })) {
+          markPreviewCompleted();
+          endObserver.disconnect();
+        }
+      }, {threshold: 0.15});
+      endObserver.observe(footer);
+      return true;
+    }
+    return false;
+  }
+
+  var endMutationObserver = new MutationObserver(function () {
+    if (observePreviewEnd()) endMutationObserver.disconnect();
+  });
+  endMutationObserver.observe(document.documentElement, {childList: true, subtree: true});
+  window.addEventListener("scroll", function () {
+    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
+      markPreviewCompleted();
+    }
+  }, {passive: true});
+
   // Observe the short heading, not the entire long reading section.
   var observer = new MutationObserver(function () {
     var heading = document.getElementById("ler-o-livro");
