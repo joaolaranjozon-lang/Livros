@@ -65,6 +65,10 @@ function cleanPageLabel(value){
  const isPortuguese=/(^|[-_])(pt|pt-pt|portugues)([-_]|$)/.test(slug)||slug.startsWith("ler");
  const isPdf=slug.includes("pdf");
  if(isPdf)return "Ler PDF"+(isGerman?" - DE":isPortuguese?" - PT":"");
+ if(/previsualizacao|pre-visualizacao|preview/.test(slug)){
+  if(/livro-preview|preview-de|deutsch/.test(slug)||isGerman)return "Visualização – Alemão";
+  return "Visualização – Português";
+ }
  if(/^(livro|book|buch)([-_]|$)/.test(slug))return "Livro - "+(isGerman?"DE":isPortuguese?"PT":"")+(isGerman||isPortuguese?" -":"");
  if(/(lesen|ler|online|read)/.test(slug))return "Ler online"+(isGerman?" - DE":isPortuguese?" - PT":"");
  return slug.replace(/[-_]+/g," ").replace(/\b\w/g,c=>c.toUpperCase())||"Início";
@@ -180,7 +184,7 @@ function render(d){
  }
  groupedBars(el("pages"),pageRows,[
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Outras páginas",match:x=>!/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)}
+  {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/i.test(x.name)}
  ]);
  const configuredEvents=(g.eventRows||[]).map(x=>({...x,name:cleanEventLabel(x.name)}));
  groupedBars(el("eventRows"),configuredEvents,[
