@@ -92,3 +92,19 @@ test("reports a real mismatch in attributed GA4 source sessions", () => {
   assert.equal(result.sourceAttributedSessions, 45);
   assert.equal(result.sourceAttributedSessionDelta, -2);
 });
+
+
+test("keeps GA4 event counts separate from GoatCounter visitor counts", () => {
+  const clicks = {
+    ga4: { onlinePT: 2, pdfPT: 0 },
+    goatcounter: { onlinePT: 4, pdfPT: 0 }
+  };
+  handler.addCampaignClick(clicks, "ga4", "onlinePT", 3);
+  handler.addCampaignClick(clicks, "goatcounter", "onlinePT", 6);
+  handler.addCampaignClick(clicks, "ga4", "pdfPT", 2);
+  handler.addCampaignClick(clicks, "goatcounter", "pdfPT", 1);
+  assert.deepEqual(clicks, {
+    ga4: { onlinePT: 5, pdfPT: 2 },
+    goatcounter: { onlinePT: 6, pdfPT: 1 }
+  });
+});
