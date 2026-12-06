@@ -78,7 +78,8 @@ function cleanPageLabel(value){
  const path=parts[0].replace(/^\/+|\/+$/g,"");
  if(!path)return "Página do autor";
  const slug=path.split("/").pop().replace(/\\.[a-z0-9]+$/i,"").toLowerCase();
- if(slug==="livros"||slug==="index")return "Página do autor";
+ const normalizedPath=path.toLowerCase();
+ if(normalizedPath==="livros"||normalizedPath==="livros/index.html"||normalizedPath==="index.html")return "Página do autor";
  const query=new URLSearchParams(parts.slice(1).join("?"));
  const language=(query.get("idioma")||query.get("lang")||"").toLowerCase();
  const isGerman=language==="de"||/(^|[-_])(de|deutsch)([-_]|$)/.test(slug)||slug.startsWith("lesen");
