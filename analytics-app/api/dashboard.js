@@ -229,6 +229,8 @@ module.exports = async function handler(req, res) {
     const eventRows = hitRows.filter(x => x.event === true).map(x => ({
       name: x.path || x.name || "(evento sem nome)", count: Number(x.count || 0)
     }));
+    const goatPageHits = pageRows.reduce((sum, item) => sum + item.count, 0);
+    const goatEventHits = eventRows.reduce((sum, item) => sum + item.count, 0);
 
     const sparseDaily = rows(daily, ["date"], ["sessions", "activeUsers", "screenPageViews"]);
     const dailyByDate = new Map(sparseDaily.map(x => {
@@ -254,11 +256,15 @@ module.exports = async function handler(req, res) {
         .sort((a, b) => b.users - a.users)
     })).sort((a, b) => b.users - a.users);
 
+    const sourceRows = rows(sources, ["name"], ["sessions"]);
+    const sourceSessionsReported = sourceRows.reduce((sum, item) => sum + item.sessions, 0);
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
       goatcounter: {
+        // GoatCounter's aggregate total is a count of recorded hits, not unique people.
         visitors: goatVisitors, eventVisitors: goatEventVisitors, total: goatVisitors,
+        totalRecords: goatVisitors, pageHits: goatPageHits, eventHits: goatEventHits,
         pages: pageRows,
         sources: (refs.stats || []).map(x => ({
           name: x.name || x.id || "Desconhecido", count: Number(x.count || 0)
@@ -274,7 +280,11 @@ module.exports = async function handler(req, res) {
       ga4: {
         ...ga,
         daily: completeDaily,
-        sources: rows(sources, ["name"], ["sessions"]),
+        daysWithData: sparseDaily.length,
+        daysInPeriod: completeDaily.length,
+        sourceSessionsReported,
+        sourceSessionDelta: sourceSessionsReported - ga.sessions,
+        sources: sourceRows,
         campaigns: (() => {
           const grouped = new Map();
           for (const item of rows(gaCampaigns, ["source", "medium", "name", "landingPage"], ["sessions"])) {
@@ -341,7 +351,13 @@ module.exports = async function handler(req, res) {
         note: "As métricas das plataformas têm definições diferentes e não são diretamente comparáveis.",
         goatcounterVisitors: goatVisitors,
         ga4ActiveUsers: ga.activeUsers,
-        ga4Pageviews: ga.pageviews
+        ga4Pageviews: ga.pageviews,
+        goatcounterPageHits: goatPageHits,
+        goatcounterEventHits: goatEventHits,
+        ga4SourceSessionsReported: sourceSessionsReported,
+        ga4SourceSessionDelta: sourceSessionsReported - ga.sessions,
+        ga4DaysWithData: sparseDaily.length,
+        ga4DaysInPeriod: completeDaily.length
       }
     };
     console.info("Analytics data loaded:", JSON.stringify({
