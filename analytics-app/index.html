@@ -297,6 +297,8 @@ async function load(){
  }finally{b.disabled=false;b.textContent="Atualizar dados"}
 }
 el("refresh").addEventListener("click",load);el("range").addEventListener("change",load);
+// Keep the four campaign channels visible even while integrations are unavailable.
+renderCampaignGroups(el("campaigns"),[]);
 load();
 </script>
 </body></html>
