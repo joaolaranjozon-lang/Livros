@@ -133,7 +133,8 @@
 <script>
 (function(){
   var ids=["nav-livros-pt","nav-livros-de","nav-autor-pt","nav-autor-de","nav-pensamento-pt","nav-pensamento-de","hero-eyebrow-pt","hero-eyebrow-de","hero-titulo-pt","hero-titulo-de","hero-texto-pt","hero-texto-de","hero-livro-pt","hero-livro-de","hero-sobre-pt","hero-sobre-de","monograma-pt","monograma-de","livros-eyebrow-pt","livros-eyebrow-de","livros-titulo-pt","livros-titulo-de","livros-intro-pt","livros-intro-de","bio-pt","bio-de","autor-eyebrow-pt","autor-eyebrow-de","autor-titulo-pt","autor-titulo-de","excerto-titulo-pt","excerto-titulo-de","excerto-abertura-pt","excerto-abertura-de","excerto-p1-pt","excerto-p1-de","excerto-p2-pt","excerto-p2-de","excerto-p3-pt","excerto-p3-de","excerto-p4-pt","excerto-p4-de","excerto-final-pt","excerto-final-de","excerto-credito-pt","excerto-credito-de","pensamento-titulo-pt","pensamento-titulo-de","pensamento-pt","pensamento-de","fecho-eyebrow-pt","fecho-eyebrow-de","fecho-titulo-pt","fecho-titulo-de","fecho-texto-pt","fecho-texto-de"];
-  function setLanguage(lang){
+  function setLanguage(lang,trackChoice){
+    var previousLanguage=document.documentElement.lang==="de"?"de":"pt";
     ids.forEach(function(id){
       var el=document.getElementById(id);
       if(el) el.hidden=!id.endsWith("-"+lang);
@@ -146,9 +147,23 @@
     document.documentElement.lang=lang==="pt"?"pt-PT":"de";
     document.title=lang==="pt"?"Diamantino | João Paulo Laranjo — Ainda Não Terminei de Ser":"Diamantino | João Paulo Laranjo — Ich bin noch nicht fertig geworden";
     try{localStorage.setItem("diamantino-language",lang);}catch(e){}
+    if(trackChoice&&previousLanguage!==lang){
+      var attribution=readAttribution();
+      var source=attribution.source||"direct";
+      var campaign=attribution.campaign||"(not set)";
+      var eventTitle="Escolha do idioma: "+(lang==="pt"?"Português":"Alemão")+" | Origem: "+source+" | Campanha: "+campaign;
+      sendGoatCounterEvent("escolha-idioma-"+lang,eventTitle);
+      if(typeof window.gtag==="function"){
+        window.gtag("event","author_language_selected",{
+          language:lang,campaign_source:source,campaign_name:campaign,
+          campaign_medium:attribution.medium||"(none)",event_category:"author_page",
+          event_label:eventTitle,transport_type:"beacon"
+        });
+      }
+    }
   }
-  document.getElementById("idioma-pt").addEventListener("click",function(){setLanguage("pt");});
-  document.getElementById("idioma-de").addEventListener("click",function(){setLanguage("de");});
+  document.getElementById("idioma-pt").addEventListener("click",function(){setLanguage("pt",true);});
+  document.getElementById("idioma-de").addEventListener("click",function(){setLanguage("de",true);});
   var initialLanguage="pt";
   try{if(localStorage.getItem("diamantino-language")==="de") initialLanguage="de";}catch(e){}
   setLanguage(initialLanguage);
