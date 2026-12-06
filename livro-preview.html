@@ -1415,8 +1415,8 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     }
   }
   document.addEventListener("click", function (event) {
-    var button = event.target && event.target.closest ? event.target.closest("button") : null;
-    if (!button) return;
+    var button = event.target && event.target.closest ? event.target.closest('button') : null;
+    if (!button || !button.closest('[aria-label="Idioma do livro"]')) return;
     var label = (button.textContent || "").trim().toLowerCase();
     var nextLanguage = label === "deutsch" ? "de" : label === "português" || label === "portugues" ? "pt" : null;
     if (!nextLanguage) return;
