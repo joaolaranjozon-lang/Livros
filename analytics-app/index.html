@@ -249,6 +249,10 @@ function render(d){
  groupedBars(el("eventRows"),configuredEvents,[
   {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)}
  ]);
+ const previewCompletionNames=[
+  "Conclusão da pré-visualização - Português",
+  "Conclusão da pré-visualização - Alemão"
+ ];
  const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
   .filter(item=>!configuredNames.includes(item.name)&&!previewCompletionNames.includes(item.name))
   .sort((a,b)=>b.count-a.count);
