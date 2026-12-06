@@ -279,7 +279,11 @@ function render(d){
   .filter(item=>!configuredNames.includes(item.name)&&!completionNames.includes(item.name))
   .sort((a,b)=>b.count-a.count);
  groupedBars(el("otherEventRows"),otherEvents, [
-  {title:"Outros eventos",match:()=>true}
+  {title:"Cliques",match:x=>/^Clique\\b/i.test(x.name)},
+  {title:"Campanhas",match:x=>/^Campanha\\b/i.test(x.name)},
+  {title:"Aberturas do livro",match:x=>/^Livro\\b/i.test(x.name)},
+  {title:"Leituras",match:x=>/^Leitura\\b/i.test(x.name)},
+  {title:"Outros",match:x=>!(/^(Clique|Campanha|Livro|Leitura)\\b/i.test(x.name))}
  ]);
  renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
