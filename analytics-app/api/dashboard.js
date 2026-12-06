@@ -374,7 +374,12 @@ module.exports = async function handler(req, res) {
     console.info("Analytics data loaded:", JSON.stringify({
       range,
       goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pagePaths: pageRows.length, eventPaths: eventRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
-      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length, campaignRows: gaCampaigns.rows?.length || 0, campaignEventRows: campaignEvents.rows?.length || 0 }
+      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length, campaignRows: gaCampaigns.rows?.length || 0, campaignEventRows: campaignEvents.rows?.length || 0 },
+      eventAudit: {
+        goatcounter: eventRows.map(item => ({ name: item.name, count: item.count })),
+        ga4: rows(campaignEvents, ["eventName"], ["eventCount"])
+          .sort((a, b) => b.eventCount - a.eventCount)
+      }
     }));
     dashboardCache.set(range, { at: Date.now(), payload });
     return res.status(200).json(payload);
