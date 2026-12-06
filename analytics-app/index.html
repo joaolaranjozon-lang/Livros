@@ -99,7 +99,7 @@ function groupedBars(target, rows, groups, valueKey="count"){
   const items=rows.filter(group.match);
   if(!items.length)return "";
   return '<div style="margin:5px 0 16px"><div style="font:500 14px Georgia,serif;color:var(--gold2);padding:5px 0 2px;border-bottom:1px solid var(--line)">'+esc(group.title)+'</div>'+
-   items.map(x=>'<div class="barrow"><span title="'+esc(x.name)+'">'+esc(x.name)+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("")+'</div>';
+   items.map(x=>'<div class="barrow"><span title="'+esc(x.name)+'">'+esc(x.displayName||x.name)+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("")+'</div>';
  }).join("")||'<div class="empty">Sem dados para este período.</div>';
 }
 function classifyBookEdition(row){
@@ -233,12 +233,12 @@ function render(d){
   {name:"Início da leitura - DE",count:eventTotals.get("Início da leitura - DE")||0}
  ];
  const completionRows=[
-  {name:"Conclusão da visualização - Português",count:eventTotals.get("Conclusão da visualização - Português")||0},
-  {name:"Conclusão da visualização - Alemão",count:eventTotals.get("Conclusão da visualização - Alemão")||0},
-  {name:"Conclusão da leitura online - PT",count:eventTotals.get("Conclusão da leitura online - PT")||0},
-  {name:"Conclusão da leitura online - DE",count:eventTotals.get("Conclusão da leitura online - DE")||0},
-  {name:"Conclusão da leitura PDF - PT",count:eventTotals.get("Conclusão da leitura PDF - PT")||0},
-  {name:"Conclusão da leitura PDF - DE",count:eventTotals.get("Conclusão da leitura PDF - DE")||0}
+  {name:"Conclusão da visualização - Português",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Português")||0},
+  {name:"Conclusão da visualização - Alemão",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Alemão")||0},
+  {name:"Conclusão da leitura online - PT",displayName:"Conclusão da leitura online",count:eventTotals.get("Conclusão da leitura online - PT")||0},
+  {name:"Conclusão da leitura online - DE",displayName:"Conclusão da leitura online",count:eventTotals.get("Conclusão da leitura online - DE")||0},
+  {name:"Conclusão da leitura PDF - PT",displayName:"Conclusão da leitura PDF",count:eventTotals.get("Conclusão da leitura PDF - PT")||0},
+  {name:"Conclusão da leitura PDF - DE",displayName:"Conclusão da leitura PDF",count:eventTotals.get("Conclusão da leitura PDF - DE")||0}
  ];
  groupedBars(el("pages"),[...previewViews,...languageChoices,...readingStarts,...pageRows,...completionRows],[
   {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/.test(x.name)},
@@ -246,8 +246,8 @@ function render(d){
   {title:"Início da leitura",match:x=>/^Início da leitura - (PT|DE)$/.test(x.name)},
   {title:"Aberturas do livro · Português",match:x=>/^Ler (online|PDF) - PT$/i.test(x.name)},
   {title:"Aberturas do livro · Alemão",match:x=>/^Ler (online|PDF) - DE$/i.test(x.name)},
-  {title:"Conclusões · Português",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
-  {title:"Conclusões · Alemão",match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
+  {title:"Português",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
+  {title:"Alemão",match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
