@@ -1455,30 +1455,45 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     );
   }
 
-  function observePreviewEnd() {
-    var footer = document.querySelector("#root footer");
-    if (footer && "IntersectionObserver" in window) {
-      var endObserver = new IntersectionObserver(function (entries) {
-        if (entries.some(function (entry) { return entry.isIntersecting; })) {
-          markPreviewCompleted();
-          endObserver.disconnect();
-        }
-      }, {threshold: 0.15});
-      endObserver.observe(footer);
-      return true;
-    }
-    return false;
-  }
+  function checkPreviewCompletion() {
+    var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
+    if (!section) return;
+    var nav = section.querySelector('nav[aria-label="Páginas do livro"]');
+    if (!nav) return;
 
-  var endMutationObserver = new MutationObserver(function () {
-    if (observePreviewEnd()) endMutationObserver.disconnect();
-  });
-  endMutationObserver.observe(document.documentElement, {childList: true, subtree: true});
-  window.addEventListener("scroll", function () {
-    if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 80) {
+    var numberButtons = Array.prototype.slice.call(nav.querySelectorAll("button")).filter(function (button) {
+      return /^\d+$/.test((button.textContent || "").trim());
+    });
+    if (!numberButtons.length) return;
+
+    var lastPage = Number(numberButtons[numberButtons.length - 1].textContent.trim());
+    var currentPageButton = nav.querySelector('button[aria-current="page"]');
+    var allButton = Array.prototype.slice.call(section.querySelectorAll("button")).find(function (button) {
+      return /ver tudo|alles anzeigen/i.test((button.textContent || "").trim());
+    });
+    var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
+    var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
+    if (!allMode && !finalPage) return;
+
+    var wrapper = section.lastElementChild;
+    var bookContent = wrapper && wrapper.lastElementChild;
+    if (!bookContent) return;
+
+    if (bookContent.getBoundingClientRect().bottom <= window.innerHeight + 80) {
       markPreviewCompleted();
     }
-  }, {passive: true});
+  }
+
+  // Completion is measured at the end of the actual book content, not the page footer.
+  window.addEventListener("scroll", checkPreviewCompletion, {passive: true});
+  window.addEventListener("resize", checkPreviewCompletion);
+  window.addEventListener("load", checkPreviewCompletion);
+
+  var completionMutationObserver = new MutationObserver(function () {
+    checkPreviewCompletion();
+  });
+  completionMutationObserver.observe(document.documentElement, {childList: true, subtree: true});
+  checkPreviewCompletion();
 
   // Observe the short heading, not the entire long reading section.
   var observer = new MutationObserver(function () {
