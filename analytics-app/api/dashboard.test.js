@@ -68,3 +68,27 @@ test("rejects cross-origin browser requests", async () => {
   assert.equal(res.code, 403);
   assert.match(res.body.error, /Origem não autorizada/);
 });
+
+
+test("does not flag unassigned GA4 sessions as an attributed-source mismatch", () => {
+  const result = handler.reconcileSourceSessions([
+    { name: "google", sessions: 30 },
+    { name: "instagram", sessions: 17 },
+    { name: "(not set)", sessions: 6 }
+  ], 47);
+  assert.equal(result.sourceSessionsReported, 53);
+  assert.equal(result.sourceAttributedSessions, 47);
+  assert.equal(result.sourceUnassignedSessions, 6);
+  assert.equal(result.sourceSessionDelta, 6);
+  assert.equal(result.sourceAttributedSessionDelta, 0);
+});
+
+test("reports a real mismatch in attributed GA4 source sessions", () => {
+  const result = handler.reconcileSourceSessions([
+    { name: "google", sessions: 30 },
+    { name: "instagram", sessions: 15 },
+    { name: "(not set)", sessions: 6 }
+  ], 47);
+  assert.equal(result.sourceAttributedSessions, 45);
+  assert.equal(result.sourceAttributedSessionDelta, -2);
+});
