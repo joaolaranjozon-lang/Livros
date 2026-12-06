@@ -262,6 +262,26 @@ module.exports = async function handler(req, res) {
             else if (event.eventName === "book_click_online_de") group.clicks.onlineDE += event.eventCount;
             else if (event.eventName === "book_click_pdf_de") group.clicks.pdfDE += event.eventCount;
           }
+
+          // GoatCounter records the reading-button clicks as event paths that
+          // already contain source, campaign, edition and action. Use these as
+          // a fallback when GA4 has not attributed the custom event to a session.
+          for (const event of eventRows) {
+            const match = String(event.name || "").match(/^campanha-(whatsapp|instagram|facebook|google)-(.+)-livro-(pt|de)-(online|pdf)$/i);
+            if (!match) continue;
+            const source = match[1].toLowerCase();
+            const name = match[2];
+            const edition = match[3].toLowerCase();
+            const action = match[4].toLowerCase();
+            const key = source + "\\u0000" + name;
+            if (!grouped.has(key)) grouped.set(key, {
+              source, name, sessions: 0, pageviews: 0,
+              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 }, landingPages: []
+            });
+            const group = grouped.get(key);
+            const clickKey = (action === "online" ? "online" : "pdf") + (edition === "pt" ? "PT" : "DE");
+            group.clicks[clickKey] = Math.max(Number(group.clicks[clickKey] || 0), Number(event.count || 0));
+          }
           return Array.from(grouped.values()).sort((a,b) => b.sessions - a.sessions);
         })(),
         countries: countryTotals,
