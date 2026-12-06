@@ -47,7 +47,11 @@ function rows(data, dimensions, metrics) {
 async function goat(path, params) {
   const url = new URL("https://" + SITE + ".goatcounter.com/api/v0" + path);
   for (const [key, value] of Object.entries(params || {})) {
-    url.searchParams.set(key, String(value));
+    if (Array.isArray(value)) {
+      for (const item of value) url.searchParams.append(key, String(item));
+    } else {
+      url.searchParams.set(key, String(value));
+    }
   }
   let response;
   for (let attempt = 0; attempt < 4; attempt++) {
@@ -69,7 +73,7 @@ async function goatHits(params) {
   const excluded = new Set();
   for (let page = 0; page < 100; page++) {
     const query = { ...params, limit: 100 };
-    if (excluded.size) query.exclude_paths = Array.from(excluded).join(",");
+    if (excluded.size) query.exclude_paths = Array.from(excluded);
     const result = await goat("/stats/hits", query);
     const hits = result.hits || [];
     allHits.push(...hits);
@@ -90,6 +94,16 @@ async function goatHits(params) {
     await delay(700);
   }
   throw new Error("GoatCounter hit pagination exceeded the safety limit.");
+}
+async function goatStats(path, params) {
+  const allStats = [];
+  for (let offset = 0; offset < 10000; offset += 100) {
+    const result = await goat("/stats/" + path, { ...params, limit: 100, offset });
+    allStats.push(...(result.stats || []));
+    if (!result.more) return { ...result, stats: allStats, more: false };
+    await delay(300);
+  }
+  throw new Error("GoatCounter " + path + " pagination exceeded the safety limit.");
 }
 function b64url(value) {
   return Buffer.from(value).toString("base64url");
@@ -180,11 +194,11 @@ module.exports = async function handler(req, res) {
     await delay(700);
     const hits = await goatHits(gcParams);
     await delay(700);
-    const refs = await goat("/stats/toprefs", gcParams);
+    const refs = await goatStats("toprefs", gcParams);
     await delay(700);
-    const campaigns = await goat("/stats/campaigns", gcParams);
+    const campaigns = await goatStats("campaigns", gcParams);
     await delay(700);
-    const countries = await goat("/stats/locations", gcParams);
+    const countries = await goatStats("locations", gcParams);
 
     const token = await googleToken();
     const [totals, daily, sources, gaCampaigns, campaignEvents, countriesGa, cityCountry, live] = await Promise.all([
