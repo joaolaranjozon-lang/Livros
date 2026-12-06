@@ -42,7 +42,7 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <section class="section three">
 <div class="card"><h2>Origens de tráfego</h2><div id="sources" class="empty">Sem dados carregados.</div></div>
 <div class="card"><h2>Visitantes por página</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
-<div class="card"><h2>Eventos configurados</h2><div id="eventRows" class="empty">Sem dados carregados.</div></div>
+
 <div class="card"><h2>Campanhas</h2><div id="campaigns" class="empty">Sem dados carregados.</div></div>
 </section>
 <section class="section two">
@@ -252,10 +252,6 @@ function render(d){
   "Escolha do idioma - Português","Escolha do idioma - Alemão",
   "Clique no PDF - PT","Clique no PDF - DE"
  ];
- const configuredEvents=configuredNames.filter(name=>name.startsWith("Clique no PDF")).map(name=>({name,count:eventTotals.get(name)||0}));
- groupedBars(el("eventRows"),configuredEvents,[
-  {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)}
- ]);
  const completionNames=[
    "Conclusão da visualização - Português","Conclusão da visualização - Alemão",
    "Conclusão da leitura online - PT","Conclusão da leitura online - DE",
