@@ -34,10 +34,10 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <div class="card"><div class="metric-label">Visualizações de página</div><div class="metric" id="pageviews">—</div><div class="hint">Google Analytics 4</div></div>
 <div class="card"><div class="metric-label">Sessões</div><div class="metric" id="sessions">—</div><div class="hint">Google Analytics 4</div></div>
 <div class="card"><div class="metric-label">Utilizadores ativos</div><div class="metric" id="users">—</div><div class="hint">Google Analytics 4</div></div>
-<div class="card"><div class="metric-label">Visitantes registados</div><div class="metric" id="events">—</div><div class="hint">GoatCounter · inclui eventos</div></div>
+<div class="card"><div class="metric-label">Registos totais · GoatCounter</div><div class="metric" id="events">—</div><div class="hint" id="eventsHint">Páginas + eventos · não representa pessoas únicas</div></div>
 </section>
 <section class="section three">
-<div class="card"><h2>Visitantes por página</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
+<div class="card"><h2>Registos por página</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
 
 </section>
 <section class="section two">
@@ -221,7 +221,7 @@ function table(target,rows,keys){
 function setStatus(ok,msg){el("statusDot").className="dot "+(ok?"ok":"bad");el("statusText").textContent=msg}
 function render(d){
  const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
- el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);
+ el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.totalRecords??g.visitors);el("eventsHint").textContent=fmt(g.pageHits??0)+" registos de páginas · "+fmt(g.eventHits??g.eventVisitors??0)+" eventos";
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
  const allPageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)}));
@@ -289,8 +289,11 @@ function render(d){
  renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
  const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
- const p=r.pageviews||{},e=r.events||{};
- el("reconcile").innerHTML='<table class="table"><thead><tr><th>Indicador</th><th>Valor</th><th>Origem</th></tr></thead><tbody><tr><td>Visualizações de página</td><td>'+fmt(a.pageviews)+'</td><td>GA4</td></tr><tr><td>Sessões</td><td>'+fmt(a.sessions)+'</td><td>GA4</td></tr><tr><td>Utilizadores ativos</td><td>'+fmt(a.activeUsers)+'</td><td>GA4</td></tr><tr><td>Visitantes registados</td><td>'+fmt(g.visitors)+'</td><td>GoatCounter</td></tr><tr><td>Visitantes em eventos</td><td>'+fmt(g.eventVisitors)+'</td><td>GoatCounter</td></tr><tr><td>Eventos totais</td><td>'+fmt(a.eventCount)+'</td><td>GA4</td></tr></tbody></table><p class="hint">Não somar nem subtrair estes valores: cada plataforma define visitantes, sessões, visualizações e eventos de forma diferente.</p>';
+ const qualityNotes=[];
+ if(Number(a.sourceSessionDelta||0)!==0)qualityNotes.push("A soma das sessões discriminadas por origem ("+fmt(a.sourceSessionsReported)+") difere do total GA4 ("+fmt(a.sessions)+") em "+fmt(Math.abs(a.sourceSessionDelta))+". As origens devem ser lidas como discriminação ainda não reconciliada.");
+ if(Number(a.daysWithData||0)<Number(a.daysInPeriod||0))qualityNotes.push("O relatório diário GA4 devolveu dados em "+fmt(a.daysWithData)+" de "+fmt(a.daysInPeriod)+" dias. Os restantes dias são apresentados a zero; isso não prova, por si só, falha de recolha.");
+ const qualityHtml=qualityNotes.length?'<div class="notice error"><strong>Verificação de qualidade necessária</strong><ul>'+qualityNotes.map(note=>'<li>'+esc(note)+'</li>').join("")+'</ul></div>':'<p class="hint">Não foram detetadas discrepâncias nestes controlos automáticos.</p>';
+ el("reconcile").innerHTML='<table class="table"><thead><tr><th>Indicador</th><th>Valor</th><th>Origem</th></tr></thead><tbody><tr><td>Visualizações de página</td><td>'+fmt(a.pageviews)+'</td><td>GA4</td></tr><tr><td>Sessões</td><td>'+fmt(a.sessions)+'</td><td>GA4</td></tr><tr><td>Utilizadores ativos</td><td>'+fmt(a.activeUsers)+'</td><td>GA4</td></tr><tr><td>Registos de páginas</td><td>'+fmt(g.pageHits)+'</td><td>GoatCounter</td></tr><tr><td>Registos de eventos</td><td>'+fmt(g.eventHits??g.eventVisitors)+'</td><td>GoatCounter</td></tr><tr><td>Eventos totais</td><td>'+fmt(a.eventCount)+'</td><td>GA4</td></tr></tbody></table>'+qualityHtml+'<p class="hint">Não somar nem subtrair estes valores: cada plataforma define sessões, utilizadores, visualizações e eventos de forma diferente. Os registos do GoatCounter não são visitantes únicos.</p>';
  el("notice").className="notice success";el("notice").innerHTML='<strong>Dados atualizados.</strong> Última atualização: '+esc(d.generated_at||"não indicada")+'. Credenciais mantidas no servidor.';
 }
 async function load(){
