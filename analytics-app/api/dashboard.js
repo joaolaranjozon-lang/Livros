@@ -377,8 +377,15 @@ module.exports = async function handler(req, res) {
       ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length, campaignRows: gaCampaigns.rows?.length || 0, campaignEventRows: campaignEvents.rows?.length || 0 },
       eventAudit: {
         goatcounter: eventRows.map(item => ({ name: item.name, count: item.count })),
-        ga4: rows(campaignEvents, ["eventName"], ["eventCount"])
-          .sort((a, b) => b.eventCount - a.eventCount)
+        ga4: (() => {
+          const totals = new Map();
+          for (const item of rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount"])) {
+            const eventName = String(item.eventName || "(not set)");
+            totals.set(eventName, (totals.get(eventName) || 0) + Number(item.eventCount || 0));
+          }
+          return Array.from(totals, ([eventName, eventCount]) => ({ eventName, eventCount }))
+            .sort((a, b) => b.eventCount - a.eventCount);
+        })()
       }
     }));
     dashboardCache.set(range, { at: Date.now(), payload });
