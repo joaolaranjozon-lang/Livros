@@ -42,6 +42,16 @@ jobs:
           NODE
       - name: Run API contract smoke tests
         run: node --test analytics-app/api/dashboard.test.js
+      - name: Package private analytics app source
+        run: |
+          mkdir -p dist
+          zip -r dist/diamantino-analytics-source.zip analytics-app
+      - name: Upload downloadable source package
+        uses: actions/upload-artifact@v4
+        with:
+          name: diamantino-analytics-source
+          path: dist/diamantino-analytics-source.zip
+          retention-days: 30
       - name: Check that secrets are not embedded in frontend
         shell: bash
         run: |
