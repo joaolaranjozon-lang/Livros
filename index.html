@@ -174,15 +174,15 @@
   // Guarda a origem/campanha da visita durante a sessão para associar os cliques seguintes.
   function canonicalSource(raw){
     var value=String(raw||"").toLowerCase();
-    if(/whatsapp|wa\\.me/.test(value)) return "whatsapp";
-    if(/instagram|instagr\\.am/.test(value)) return "instagram";
-    if(/facebook|fb\\.com|fb\\.me/.test(value)) return "facebook";
-    if(/google|g\\.co/.test(value)) return "google";
+    if(value.includes("whatsapp")||value.includes("wa.me")) return "whatsapp";
+    if(value.includes("instagram")||value.includes("instagr.am")) return "instagram";
+    if(value.includes("facebook")||value.includes("fb.com")||value.includes("fb.me")) return "facebook";
+    if(value.includes("google")||value.includes("g.co")) return "google";
     return value.replace(/[^a-z0-9_-]/g,"") || "direct";
   }
   function campaignSlug(value){
     return String(value||"livro").normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g,"").toLowerCase()
+      .replace(/[\u0300-\u036f]/g,"").toLowerCase()
       .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "livro";
   }
   function readAttribution(){
