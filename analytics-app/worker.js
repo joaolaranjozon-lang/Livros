@@ -30,7 +30,9 @@ function offsetAt(date, hour) {
   return (m[1]==="-"?-1:1)*(Number(m[2])*60+Number(m[3]));
 }
 function localMidnightISO(date) {
-  const off=offsetAt(date,12), sign=off<0?"-":"+";
+  // UTC 00:00 is before the Europe/Berlin DST transition on transition days,
+  // so it gives the correct offset for that date's local midnight.
+  const off=offsetAt(date,0), sign=off<0?"-":"+";
   const abs=Math.abs(off), hh=String(Math.floor(abs/60)).padStart(2,"0"), mm=String(abs%60).padStart(2,"0");
   return `${date}T00:00:00${sign}${hh}:${mm}`;
 }
@@ -120,8 +122,9 @@ export default {
    const total={sessions:Number(t[0]?.value||0),activeUsers:Number(t[1]?.value||0),pageviews:Number(t[2]?.value||0),eventCount:Number(t[3]?.value||0)};
    const goatTotal=Number(gt.total||0),goatEvents=Number(gt.total_events||0),goatViews=goatTotal-goatEvents;
    const pageRows=hits.hits||hits.stats||[];
-   const pageviews=pageRows.filter(x=>!String(x.path||"").startsWith("event:")&&!String(x.path||"").startsWith("/event/")).map(x=>({path:x.path||x.name||"(sem página)",count:Number(x.count||0)}));
-   const eventRows=pageRows.filter(x=>String(x.path||"").startsWith("event:")||String(x.path||"").startsWith("/event/"));
+   // GoatCounter marks events with event:true; event names are plain strings (not URL paths).
+   const pageviews=pageRows.filter(x=>x.event!==true).map(x=>({path:x.path||x.name||"(sem página)",count:Number(x.count||0)}));
+   const eventRows=pageRows.filter(x=>x.event===true).map(x=>({path:x.path||x.name||"(evento sem nome)",count:Number(x.count||0),event:true}));
    const result={
     generated_at:new Date().toISOString(),period:{start,end:today},
     goatcounter:{pageviews:goatViews,events:goatEvents,total:goatTotal,pages:pageviews,sources:(refs.stats||[]).map(x=>({name:x.name||x.id||"Desconhecido",count:Number(x.count||0)})),campaigns:(campaigns.stats||[]).map(x=>({name:x.name||x.id||"Sem campanha",count:Number(x.count||0)})),countries:(countries.stats||[]).map(x=>({name:x.name||x.id||"Desconhecido",count:Number(x.count||0)})),eventRows},
