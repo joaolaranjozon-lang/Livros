@@ -188,31 +188,59 @@
   function readAttribution(){
     try{
       var saved=sessionStorage.getItem("diamantino_campaign_attribution");
-      return saved?JSON.parse(saved):{source:"direct",campaign:"(not set)",medium:"(none)"};
+      if(!saved)return {source:"direct",campaign:"(not set)",medium:"(none)"};
+      var data=JSON.parse(saved);
+      if(!data.savedAt||Date.now()-data.savedAt>30*60*1000){
+        sessionStorage.removeItem("diamantino_campaign_attribution");
+        return {source:"direct",campaign:"(not set)",medium:"(none)"};
+      }
+      return data;
     }catch(e){return {source:"direct",campaign:"(not set)",medium:"(none)"};}
   }
   function trackCampaignSource(){
     var params=new URL(window.location.href).searchParams;
     var rawSource=params.get("utm_source")||"";
     var campaign=params.get("utm_campaign")||"";
+    var attribution;
     if(rawSource){
-      var attribution={
+      attribution={
         source:canonicalSource(rawSource),
         campaign:campaign||"(not set)",
-        medium:params.get("utm_medium")||"social"
+        medium:params.get("utm_medium")||"social",
+        savedAt:Date.now()
       };
-      try{sessionStorage.setItem("diamantino_campaign_attribution",JSON.stringify(attribution));}catch(e){}
+    }else{
+      attribution=readAttribution();
+      if(attribution.source==="direct"&&document.referrer){
+        try{
+          var ref=new URL(document.referrer);
+          if(ref.host!==window.location.host){
+            var inferred=canonicalSource(ref.hostname);
+            if(inferred!=="direct"){
+              attribution={
+                source:inferred,
+                campaign:inferred==="google"?"(organic)":"(referral)",
+                medium:inferred==="google"?"organic":"referral",
+                savedAt:Date.now()
+              };
+            }
+          }
+        }catch(e){}
+      }
     }
-    var attribution=readAttribution();
-    if(!rawSource)return;
-    var eventTitle="Origem: "+attribution.source+" | Campanha: "+attribution.campaign;
-    sendGoatCounterEvent("campanha-"+attribution.source+"-"+campaignSlug(attribution.campaign),eventTitle);
-    if(typeof window.gtag==="function"){
-      window.gtag("event","campaign_landing_"+attribution.source,{
-        campaign_source:attribution.source,campaign_medium:attribution.medium,
-        campaign_name:attribution.campaign,event_category:"acquisition",
-        event_label:eventTitle,transport_type:"beacon"
-      });
+    if(attribution.source!=="direct"){
+      try{sessionStorage.setItem("diamantino_campaign_attribution",JSON.stringify(attribution));}catch(e){}
+      var eventTitle="Origem: "+attribution.source+" | Campanha: "+attribution.campaign;
+      if(rawSource||attribution.source!=="direct"){
+        sendGoatCounterEvent("campanha-"+attribution.source+"-"+campaignSlug(attribution.campaign),eventTitle);
+      }
+      if(typeof window.gtag==="function"){
+        window.gtag("event","campaign_landing_"+attribution.source,{
+          campaign_source:attribution.source,campaign_medium:attribution.medium,
+          campaign_name:attribution.campaign,event_category:"acquisition",
+          event_label:eventTitle,transport_type:"beacon"
+        });
+      }
     }
   }
   trackCampaignSource();
