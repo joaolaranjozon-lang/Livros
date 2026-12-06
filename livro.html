@@ -1479,8 +1479,15 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 })();
 
 (function () {
-  var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
   var completed = false;
+
+  function getCurrentLanguage() {
+    var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
+    var page = section && section.querySelector('article[lang]');
+    if (page) return page.getAttribute("lang") === "de" ? "de" : "pt";
+    var heading = document.getElementById("ler-o-livro");
+    return heading && /das vollständige buch lesen/i.test(heading.textContent) ? "de" : "pt";
+  }
   var pending = [];
 
   function flush() {
@@ -1490,6 +1497,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   function markCompleted() {
     if (completed) return;
     completed = true;
+    var lang = getCurrentLanguage();
     var event = {
       path: "livro-" + lang + "-online-fim",
       title: lang === "de" ? "German online book reached the end" : "Portuguese online book reached the end",
@@ -1501,6 +1509,13 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       pending.push(event);
     }
     flush();
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "book_read_complete_online", {
+        language: lang,
+        event_category: "book_reading",
+        transport_type: "beacon"
+      });
+    }
   }
   function checkCompletion() {
     var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
