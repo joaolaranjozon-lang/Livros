@@ -135,11 +135,17 @@ function renderCampaignGroups(target, rows){
  const max=Math.max(1,...data.map(x=>Number(x.sessions||0)));
  function bookActions(item,edition){
   const c=item.clicks||{};
-  const online=Number(edition==="PT"?c.onlinePT:c.onlineDE)||0;
-  const pdf=Number(edition==="PT"?c.pdfPT:c.pdfDE)||0;
+  const ga4=c.ga4||{},goat=c.goatcounter||{};
+  const onlineGA4=Number(edition==="PT"?ga4.onlinePT:ga4.onlineDE)||0;
+  const pdfGA4=Number(edition==="PT"?ga4.pdfPT:ga4.pdfDE)||0;
+  const onlineGoat=Number(edition==="PT"?goat.onlinePT:goat.onlineDE)||0;
+  const pdfGoat=Number(edition==="PT"?goat.pdfPT:goat.pdfDE)||0;
+  function metric(label,value){
+   return '<div class="barrow" style="grid-template-columns:minmax(135px,1fr) 1.5fr 42px;margin:5px 0"><span>'+label+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,value/max*100)+'%"></div></div><span class="barval">'+fmt(value)+'</span></div>';
+  }
   return '<div style="margin:5px 0 9px 10px"><div style="font:500 13px Georgia,serif;color:var(--gold2)">Livro - '+edition+' -</div>'+
-   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler online</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,online/max*100)+'%"></div></div><span class="barval">'+fmt(online)+'</span></div>'+
-   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler PDF</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,pdf/max*100)+'%"></div></div><span class="barval">'+fmt(pdf)+'</span></div></div>';
+   metric('Online · GA4 eventos',onlineGA4)+metric('Online · GoatCounter visitantes',onlineGoat)+
+   metric('PDF · GA4 eventos',pdfGA4)+metric('PDF · GoatCounter visitantes',pdfGoat)+'</div>';
  }
  function campaignCard(item){
   const title=item.name&&item.name!=="(not set)"?item.name:"Sem campanha identificada";
@@ -147,7 +153,7 @@ function renderCampaignGroups(target, rows){
   const landingEvents=Number(item.landingEvents)||0;
   const instagramClicks=Number(item.instagramProfileClicks)||0;
   const legacyLandingEvents=Number(item.legacyLandingEvents)||0;
-  const unknownPdf=Number(item.clicks?.pdfUnknown)||0;
+  const unknownPdf=Number(item.clicks?.ga4?.pdfUnknown)||0;
   const landing=[...new Set((item.landingPages||[]).filter(Boolean).map(value=>{
    const path=String(value).split(/[?#]/)[0];
    const slug=path.split("/").filter(Boolean).pop()||"";
@@ -168,7 +174,7 @@ function renderCampaignGroups(target, rows){
   return '<div style="padding:13px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
    '<div class="campaign-kpis"><span>Campanha: <strong>'+esc(title)+'</strong></span></div>'+
    (detailRows?'<details class="campaign-details"><summary>Detalhes de atribuição</summary><div class="campaign-detail-grid">'+detailRows+(legacyLandingEvents?'<p class="campaign-detail-note">O evento legado pertence ao registo anterior. Não o somamos ao evento atual, pois podem representar a mesma entrada.</p>':'')+'</div></details>':'')+
-   bookActions(item,"PT")+bookActions(item,"DE")+
+   bookActions(item,"PT")+bookActions(item,"DE")+('<p class="campaign-detail-note">GA4 apresenta eventos; GoatCounter apresenta visitantes associados a cada evento. São métricas separadas e não devem ser somadas.</p>')+
    (unknownPdf?'<div class="barrow" style="grid-template-columns:minmax(150px,1fr) 1.5fr 42px;margin:5px 0 5px 10px"><span>PDF (idioma não identificado)</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,unknownPdf/max*100)+'%"></div></div><span class="barval">'+fmt(unknownPdf)+'</span></div>':'')+'</div>';
  }
  const sections=groups.map(group=>{
@@ -245,7 +251,9 @@ function render(d){
  ];
  const readingStarts=[
   {name:"Início da visualização - Português",count:eventTotals.get("Início da visualização - Português")||0},
-  {name:"Início da visualização - Alemão",count:eventTotals.get("Início da visualização - Alemão")||0}
+  {name:"Início da visualização - Alemão",count:eventTotals.get("Início da visualização - Alemão")||0},
+  {name:"Início da leitura - PT",count:eventTotals.get("Início da leitura - PT")||0},
+  {name:"Início da leitura - DE",count:eventTotals.get("Início da leitura - DE")||0}
  ];
  const completionRows=[
   {name:"Conclusão da visualização - Português",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Português")||0},
@@ -263,7 +271,7 @@ function render(d){
   {name:"Clique no PDF - DE",displayName:"Clique para abrir PDF",count:eventTotals.get("Clique no PDF - DE")||0}
  ];
  groupedBars(el("pages"),[...authorPreviewRows,...pageRows,...completionRows,...pdfOpenRows],[
-  {title:"Pré-visualizações da página do autor",order:["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
+  {title:"Pré-visualizações da página do autor",order:["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da visualização - Português","Início da visualização - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da visualização - Português","Início da visualização - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
   {title:"Aberturas do livro",order:["Ler online - PT","Ler online - DE","Ler PDF - PT","Ler PDF - DE"],match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
   {title:"Cliques para abrir PDF",order:["Clique no PDF - PT","Clique no PDF - DE"],match:x=>/^Clique no PDF - (PT|DE)$/.test(x.name)},
   {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",titleOffset:true,match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
