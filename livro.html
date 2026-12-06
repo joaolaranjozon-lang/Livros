@@ -1433,7 +1433,6 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 
 </style>
 
-<script>
 (function () {
   var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
   var pendingEvents = [];
@@ -1536,7 +1535,6 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   observer.observe(document.documentElement, {childList: true, subtree: true});
   checkCompletion();
 })();
-</script>
 </script>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-6KMC9FWBNE"></script>
