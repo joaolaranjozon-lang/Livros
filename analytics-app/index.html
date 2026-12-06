@@ -58,16 +58,20 @@ function listBars(target, rows, valueKey="count", nameKey="name"){
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 function cleanPageLabel(value){
  const raw=String(value??"").trim();
- const path=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"");
+ const parts=raw.split("?");
+ const path=parts[0].replace(/^\\/+|\\/+$/g,"");
  if(!path)return "Início";
- const slug=path.split("/").pop().replace(/\.[a-z0-9]+$/i,"").toLowerCase();
- const isGerman=/(^|[-_])(de|deutsch)([-_]|$)/.test(slug)||slug.startsWith("lesen");
- const isPortuguese=/(^|[-_])(pt|pt-pt|portugues)([-_]|$)/.test(slug)||slug.startsWith("ler");
+ const slug=path.split("/").pop().replace(/\\.[a-z0-9]+$/i,"").toLowerCase();
+ const query=new URLSearchParams(parts.slice(1).join("?"));
+ const language=(query.get("idioma")||query.get("lang")||"").toLowerCase();
+ const isGerman=language==="de"||/(^|[-_])(de|deutsch)([-_]|$)/.test(slug)||slug.startsWith("lesen");
+ const isPortuguese=language==="pt"||/(^|[-_])(pt|pt-pt|portugues)([-_]|$)/.test(slug)||slug.startsWith("ler");
  const isPdf=slug.includes("pdf");
  if(isPdf)return "Ler PDF"+(isGerman?" - DE":isPortuguese?" - PT":"");
  if(/previsualizacao|pre-visualizacao|preview/.test(slug)){
-  if(/livro-preview|preview-de|deutsch/.test(slug)||isGerman)return "Visualização – Alemão";
-  return "Visualização – Português";
+  if(isGerman)return "Visualização – Alemão";
+  if(isPortuguese)return "Visualização – Português";
+  return "Visualização – Idioma não identificado";
  }
  if(/^(livro|book|buch)([-_]|$)/.test(slug))return "Livro - "+(isGerman?"DE":isPortuguese?"PT":"")+(isGerman||isPortuguese?" -":"");
  if(/(lesen|ler|online|read)/.test(slug))return "Ler online"+(isGerman?" - DE":isPortuguese?" - PT":"");
