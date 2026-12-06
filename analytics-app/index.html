@@ -232,17 +232,6 @@ function render(d){
   const name=cleanEventLabel(item.name);
   eventTotals.set(name,(eventTotals.get(name)||0)+Number(item.count||0));
  }
- const pdfOpens=(g.eventRows||[]).flatMap(x=>{
-  const event=String(x.name||"").split(/[?#]/)[0].split("/").filter(Boolean).join("-").toLowerCase().replace(/_/g,"-");
-  if(event==="pdf-clique-pt"||event==="livro-pt-pdf-aberto")return [{name:"Ler PDF - PT",count:Number(x.count||0)}];
-  if(event==="pdf-clique-de"||event==="livro-de-pdf-aberto")return [{name:"Ler PDF - DE",count:Number(x.count||0)}];
-  return [];
- });
- for(const pdf of pdfOpens){
-  const existing=pageRows.find(x=>x.name===pdf.name);
-  if(existing)existing.count+=pdf.count;
-  else pageRows.push(pdf);
- }
  const languageChoices=[
   {name:"Escolha do idioma - Português",count:eventTotals.get("Escolha do idioma - Português")||0},
   {name:"Escolha do idioma - Alemão",count:eventTotals.get("Escolha do idioma - Alemão")||0}
@@ -260,20 +249,19 @@ function render(d){
   {name:"Conclusão da leitura PDF - DE",displayName:"Conclusão da leitura PDF",count:eventTotals.get("Conclusão da leitura PDF - DE")||0}
  ];
  const authorPreviewRows=[
-  {name:"Visitas à página do autor",count:authorPageViews},
+  {name:"Registos da página do autor",count:authorPageViews},
   ...languageChoices,
   ...readingStarts
  ];
  groupedBars(el("pages"),[...authorPreviewRows,...pageRows,...completionRows],[
-  {title:"Pré-visualizações da página do autor",order:["Visitas à página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Visitas à página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
+  {title:"Pré-visualizações da página do autor",order:["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
   {title:"Aberturas do livro",order:["Ler online - PT","Ler online - DE","Ler PDF - PT","Ler PDF - DE"],match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
   {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",titleOffset:true,match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
   {title:"Alemão",titleOffset:true,match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
-  "Escolha do idioma - Português","Escolha do idioma - Alemão",
-  "Clique no PDF - PT","Clique no PDF - DE"
+  "Escolha do idioma - Português","Escolha do idioma - Alemão"
  ];
  const completionNames=[
    "Conclusão da visualização - Português","Conclusão da visualização - Alemão",
