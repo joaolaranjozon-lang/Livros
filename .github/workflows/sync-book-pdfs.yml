@@ -24,8 +24,8 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p pdfs
-          curl -L --fail --retry 3 "https://drive.google.com/uc?export=download&id=1w9cFl6bgtxJ75QzAEqfnYQEbdwlSobtH" -o pdfs/ainda-nao-terminei-de-ser.pdf
-          curl -L --fail --retry 3 "https://drive.google.com/uc?export=download&id=1RdrbANPitSfNT18GNwchwRhz69o3r58A" -o pdfs/ich-bin-noch-nicht-fertig-geworden.pdf
+          curl -L --fail --retry 3 "https://drive.usercontent.google.com/download?id=1w9cFl6bgtxJ75QzAEqfnYQEbdwlSobtH&export=download&confirm=t" -o pdfs/ainda-nao-terminei-de-ser.pdf
+          curl -L --fail --retry 3 "https://drive.google.com/uc?export=download&id=1RdrbANPitSfNT18GNwchwRhz69o3r58A&export=download&confirm=t" -o pdfs/ich-bin-noch-nicht-fertig-geworden.pdf
           for file in pdfs/*.pdf; do
             test "$(head -c 4 "$file")" = "%PDF"
           done
