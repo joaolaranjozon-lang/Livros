@@ -1477,6 +1477,66 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   });
   observer.observe(document.documentElement, {childList: true, subtree: true});
 })();
+
+<script>
+(function () {
+  var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
+  var completed = false;
+  var pending = [];
+
+  function flush() {
+    if (!window.goatcounter || typeof window.goatcounter.count !== "function") return;
+    while (pending.length) window.goatcounter.count(pending.shift());
+  }
+  function markCompleted() {
+    if (completed) return;
+    completed = true;
+    var event = {
+      path: "livro-" + lang + "-online-fim",
+      title: lang === "de" ? "German online book reached the end" : "Portuguese online book reached the end",
+      event: true
+    };
+    if (window.goatcounter && typeof window.goatcounter.count === "function") {
+      window.goatcounter.count(event);
+    } else {
+      pending.push(event);
+    }
+    flush();
+  }
+  function checkCompletion() {
+    var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
+    if (!section) return;
+    var nav = section.querySelector('nav[aria-label="Páginas do livro"]');
+    if (!nav) return;
+    var numberButtons = Array.prototype.slice.call(nav.querySelectorAll("button")).filter(function (button) {
+      return /^\\d+$/.test((button.textContent || "").trim());
+    });
+    if (!numberButtons.length) return;
+    var lastPage = Number(numberButtons[numberButtons.length - 1].textContent.trim());
+    var currentPageButton = nav.querySelector('button[aria-current="page"]');
+    var allButton = Array.prototype.slice.call(section.querySelectorAll("button")).find(function (button) {
+      return /ver tudo|alles anzeigen/i.test((button.textContent || "").trim());
+    });
+    var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
+    var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
+    if (!allMode && !finalPage) return;
+    var wrapper = section.lastElementChild;
+    var bookContent = wrapper && wrapper.lastElementChild;
+    if (bookContent && bookContent.getBoundingClientRect().bottom <= window.innerHeight + 80) {
+      markCompleted();
+    }
+  }
+
+  var goatScript = document.querySelector("script[data-goatcounter]");
+  if (goatScript) goatScript.addEventListener("load", flush);
+  window.addEventListener("load", checkCompletion);
+  window.addEventListener("scroll", checkCompletion, {passive: true});
+  window.addEventListener("resize", checkCompletion);
+  var observer = new MutationObserver(checkCompletion);
+  observer.observe(document.documentElement, {childList: true, subtree: true});
+  checkCompletion();
+})();
+</script>
 </script>
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-6KMC9FWBNE"></script>
