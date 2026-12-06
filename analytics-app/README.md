@@ -40,8 +40,9 @@ Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4,
 
 ### Interpretação das métricas
 
-- **GoatCounter — registos totais:** contagem de registos/hits agregados devolvida pela API; não deve ser interpretada como pessoas ou visitantes únicos.
-- **Registos de páginas e registos de eventos:** apresentados separadamente para evitar misturar visualizações com ações instrumentadas.
+- **GoatCounter — visitantes:** a API de estatísticas devolve contagens de visitantes por página/evento e um total que inclui eventos. Não são pageviews brutos nem pessoas únicas identificadas.
+- **GoatCounter — páginas e eventos:** as barras por página/evento representam visitantes associados a cada caminho/evento; não devem ser somadas para obter um total, pois o mesmo visitante pode surgir em vários caminhos.
+- **Pageviews e eventos totais:** o painel usa as métricas `screenPageViews` e `eventCount` do GA4 para apresentar esses totais. Não converte contagens de visitantes do GoatCounter em pageviews.
 - **GA4 — utilizadores ativos, sessões, visualizações e eventos:** métricas distintas; não somar nem comparar como se tivessem a mesma definição.
 - **Qualidade dos dados:** o painel assinala quando a soma das linhas por origem diverge do total de sessões GA4 e identifica separadamente a linha `(not set)`. Os dias sem linhas no relatório diário são representados como dados ausentes (não como zero) e omitidos da curva de tendência.
 - **Campanhas:** a discriminação por origem/campanha é apresentada como devolvida pelas plataformas; diferenças de agregação devem ser investigadas e não corrigidas por estimativas.
