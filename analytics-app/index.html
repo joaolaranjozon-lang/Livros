@@ -165,6 +165,19 @@ function render(d){
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
  const pageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)}));
+ // PDF opens are recorded by GoatCounter as custom events, not page paths.
+ // Merge those event totals into the same "Aberturas do livro" section.
+ const pdfOpens=(g.eventRows||[]).flatMap(x=>{
+  const event=String(x.name||"").toLowerCase().replace(/_/g,"-");
+  if(event==="pdf-clique-pt"||event==="livro-pt-pdf-aberto")return [{name:"Ler PDF - PT",count:Number(x.count||0)}];
+  if(event==="pdf-clique-de"||event==="livro-de-pdf-aberto")return [{name:"Ler PDF - DE",count:Number(x.count||0)}];
+  return [];
+ });
+ for(const pdf of pdfOpens){
+  const existing=pageRows.find(x=>x.name===pdf.name);
+  if(existing)existing.count+=pdf.count;
+  else pageRows.push(pdf);
+ }
  groupedBars(el("pages"),pageRows,[
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
   {title:"Outras páginas",match:x=>!/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)}
