@@ -137,12 +137,17 @@ function renderCampaignGroups(target, rows){
   const c=item.clicks||{};
   const online=Number(edition==="PT"?c.onlinePT:c.onlineDE)||0;
   const pdf=Number(edition==="PT"?c.pdfPT:c.pdfDE)||0;
+  const unknown=Number(c.pdfUnknown)||0;
+  const unknownRow=unknown?'<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>PDF (idioma não identificado)</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,unknown/max*100)+'%"></div></div><span class="barval">'+fmt(unknown)+'</span></div>':"";
   return '<div style="margin:5px 0 9px 10px"><div style="font:500 13px Georgia,serif;color:var(--gold2)">Livro - '+edition+' -</div>'+
    '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler online</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,online/max*100)+'%"></div></div><span class="barval">'+fmt(online)+'</span></div>'+
-   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler PDF</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,pdf/max*100)+'%"></div></div><span class="barval">'+fmt(pdf)+'</span></div></div>';
+   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler PDF</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,pdf/max*100)+'%"></div></div><span class="barval">'+fmt(pdf)+'</span></div>'+unknownRow+'</div>';
  }
  function campaignCard(item){
   const title=item.name&&item.name!=="(not set)"?item.name:"Sem campanha identificada";
+  const mediums=[...new Set((item.mediums||[]).filter(Boolean))];
+  const landingEvents=Number(item.landingEvents)||0;
+  const instagramClicks=Number(item.instagramProfileClicks)||0;
   const landing=[...new Set((item.landingPages||[]).filter(Boolean).map(value=>{
    const path=String(value).split(/[?#]/)[0];
    const slug=path.split("/").filter(Boolean).pop()||"";
@@ -154,7 +159,10 @@ function renderCampaignGroups(target, rows){
    return slug.replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
   }))];
   return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
+   (mediums.length?'<div class="hint" style="margin-top:3px">Meio: '+esc(mediums.join(", "))+'</div>':'')+
    (landing.length?'<div class="hint" style="margin-top:3px">Páginas de entrada: '+esc(landing.join(", "))+'</div>':'')+
+   (landingEvents?'<div class="hint" style="margin:5px 0">Eventos de entrada da campanha: '+fmt(landingEvents)+'</div>':'')+
+   (instagramClicks?'<div class="hint" style="margin:5px 0">Cliques no perfil de Instagram: '+fmt(instagramClicks)+'</div>':'')+
    bookActions(item,"PT")+bookActions(item,"DE")+'</div>';
  }
  const sections=groups.map(group=>{
