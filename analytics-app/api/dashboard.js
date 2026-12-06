@@ -267,7 +267,7 @@ module.exports = async function handler(req, res) {
             const key = item.source + "\\u0000" + item.name;
             if (!grouped.has(key)) grouped.set(key, {
               source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
-              landingEvents: 0, instagramProfileClicks: 0,
+              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
               clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 },
               landingPages: []
             });
@@ -282,13 +282,14 @@ module.exports = async function handler(req, res) {
             const key = event.source + "\\u0000" + event.name;
             if (!grouped.has(key)) grouped.set(key, {
               source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
-              landingEvents: 0, instagramProfileClicks: 0,
+              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
               clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
             });
             const group = grouped.get(key);
             if (event.medium && !group.mediums.includes(event.medium)) group.mediums.push(event.medium);
             if (event.eventName === "page_view") group.pageviews += event.eventCount;
-            else if (/^campaign_landing(?:_|$)/i.test(event.eventName)) group.landingEvents += event.eventCount;
+            else if (event.eventName === "campaign_landing") group.legacyLandingEvents += event.eventCount;
+            else if (/^campaign_landing_/i.test(event.eventName)) group.landingEvents += event.eventCount;
             else if (event.eventName === "click_instagram_profile") group.instagramProfileClicks += event.eventCount;
             else if (event.eventName === "click_book_pdf") group.clicks.pdfUnknown += event.eventCount;
             else if (event.eventName === "book_click_online_pt") group.clicks.onlinePT += event.eventCount;
@@ -309,7 +310,7 @@ module.exports = async function handler(req, res) {
             const action = match[4].toLowerCase();
             const key = source + "\\u0000" + name;
             if (!grouped.has(key)) grouped.set(key, {
-              source, name, mediums: [], sessions: 0, pageviews: 0, landingEvents: 0, instagramProfileClicks: 0,
+              source, name, mediums: [], sessions: 0, pageviews: 0, landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
               clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
             });
             const group = grouped.get(key);
