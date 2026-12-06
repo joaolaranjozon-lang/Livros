@@ -45,7 +45,7 @@ Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4,
 - **Pageviews e eventos totais:** o painel usa as métricas `screenPageViews` e `eventCount` do GA4 para apresentar esses totais. Não converte contagens de visitantes do GoatCounter em pageviews.
 - **GA4 — utilizadores ativos, sessões, visualizações e eventos:** métricas distintas; não somar nem comparar como se tivessem a mesma definição.
 - **Qualidade dos dados:** o painel compara o total de sessões GA4 com as sessões de origem identificada, apresenta `(not set)` separadamente e só assinala discrepância quando as sessões atribuídas divergem do total. Os dias sem linhas no relatório diário são representados como dados ausentes (não como zero) e omitidos da curva de tendência.
-- **Campanhas:** a discriminação por origem/campanha é apresentada como devolvida pelas plataformas; diferenças de agregação devem ser investigadas e não corrigidas por estimativas.
+- **Campanhas:** os cliques de leitura do GA4 são apresentados como eventos; os valores do GoatCounter são apresentados como visitantes associados a cada caminho de evento. Permanecem em campos e linhas separados: nunca são somados, comparados como unidades equivalentes ou usados como fallback um do outro. Diferenças de atribuição devem ser investigadas, não corrigidas por estimativas.
 
 ## Testes antes de considerar concluído
 
