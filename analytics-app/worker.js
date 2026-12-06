@@ -72,12 +72,12 @@ async function gaReport(token,property,dimensions,metrics,start,end) {
   const url="https://analyticsdata.googleapis.com/v1beta/properties/"+property+":runReport";
   const body={dateRanges:[{startDate:start,endDate:end}],dimensions:dimensions.map(name=>({name})),metrics:metrics.map(name=>({name})),limit:1000};
   const res=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify(body)});
-  if(!res.ok) throw new Error("GA4: "+res.status+" "+(await res.text()).slice(0,300));
+  if(!res.ok) throw new Error("GA4: "+res.status);
   return res.json();
 }
 async function realtime(token,property) {
   const url="https://analyticsdata.googleapis.com/v1beta/properties/"+property+":runRealtimeReport";
-  const res=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({metrics:[{name:"activeUsers"}],dimensions:[{name:"unifiedScreenName"},{name:"country"}],minuteRanges:[{name:"last30Minutes",startMinutesAgo:29,endMinutesAgo:0}],limit:100})});
+  const res=await fetch(url,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({metrics:[{name:"activeUsers"}],dimensions:[{name:"unifiedScreenName"},{name:"country"}],minuteRanges:[{startMinutesAgo:29,endMinutesAgo:0}],limit:100})});
   if(!res.ok) return [];
   return toRows(await res.json(),["page","country"],["activeUsers"]);
 }
@@ -86,7 +86,8 @@ export default {
   const allowed=env.ALLOWED_ORIGIN||"";
   const origin=request.headers.get("Origin")||"";
   const headers=cors(origin,allowed);
-  if(request.method==="OPTIONS") return new Response(null,{status:204,headers});
+  if(!allowed) return json({error:"ALLOWED_ORIGIN não está configurado."},503,headers);
+  if(request.method==="OPTIONS") return new Response(null,{status:origin===allowed?204:403,headers});
   const url=new URL(request.url);
   if(url.pathname!=="/api/dashboard"||request.method!=="GET") return json({error:"Not found"},404,headers);
   if(allowed && origin!==allowed) return json({error:"Origin não autorizado"},403,headers);
@@ -124,12 +125,12 @@ export default {
    const result={
     generated_at:new Date().toISOString(),period:{start,end:today},
     goatcounter:{pageviews:goatViews,events:goatEvents,total:goatTotal,pages:pageviews,sources:(refs.stats||[]).map(x=>({name:x.name||x.id||"Desconhecido",count:Number(x.count||0)})),campaigns:(campaigns.stats||[]).map(x=>({name:x.name||x.id||"Sem campanha",count:Number(x.count||0)})),countries:(countries.stats||[]).map(x=>({name:x.name||x.id||"Desconhecido",count:Number(x.count||0)})),eventRows},
-    ga4:{...total,daily:toRows(daily,["date"],["sessions","activeUsers","pageviews"]).map(x=>({...x,pageviews:x.pageviews})),sources:toRows(sources,["name"],["sessions"]),campaigns:toRows(camps,["name"],["sessions"]),cities:toRows(cities,["name"],["users","sessions"]),realtime:live},
+    ga4:{...total,daily:toRows(daily,["date"],["sessions","activeUsers","screenPageViews"]).map(x=>({date:x.date,sessions:x.sessions,activeUsers:x.activeUsers,pageviews:x.screenPageViews})),sources:toRows(sources,["name"],["sessions"]),campaigns:toRows(camps,["name"],["sessions"]),cities:toRows(cities,["name"],["users","sessions"]),realtime:live},
     reconciliation:{pageviews:{goatcounter:goatViews,ga4:total.pageviews,difference:total.pageviews-goatViews},events:{goatcounter:goatEvents,ga4:total.eventCount,difference:total.eventCount-goatEvents}}
    };
    return json(result,200,headers);
   } catch(e) {
-   return json({error:"Falha ao obter dados",detail:String(e.message||e)},502,headers);
+   return json({error:"Falha ao obter dados. Verificar a configuração e os registos do Worker."},502,headers);
   }
  }
 };
