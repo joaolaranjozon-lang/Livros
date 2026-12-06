@@ -102,7 +102,8 @@ function groupedBars(target, rows, groups, valueKey="count"){
   const items=rows.filter(group.match).sort((a,b)=>{const order=group.order||[];const ai=order.indexOf(a.name),bi=order.indexOf(b.name);return (ai<0?999:ai)-(bi<0?999:bi)});
   if(!items.length)return "";
   const heading=group.sectionTitle?'<div style="font:500 19px Georgia,serif;color:var(--text);margin:18px 0 13px">'+esc(group.sectionTitle)+'</div>':"";
-  return heading+'<div style="margin:5px 0 16px"><div style="font:500 14px Georgia,serif;color:var(--gold2);padding:0 0 2px;border-bottom:1px solid var(--line)">'+esc(group.title)+'</div>'+
+  const titleOffset=group.titleOffset?"margin-left:-12px;":"";
+   return heading+'<div style="margin:5px 0 16px"><div style="font:500 14px Georgia,serif;color:var(--gold2);padding:0 0 2px;border-bottom:1px solid var(--line);'+titleOffset+'">'+esc(group.title)+'</div>'+
    items.map(x=>'<div class="barrow"><span title="'+esc(x.name)+'">'+esc(x.displayName||x.name)+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("")+'</div>';
  }).join("")||'<div class="empty">Sem dados para este período.</div>';
 }
@@ -246,8 +247,8 @@ function render(d){
  groupedBars(el("pages"),[...authorPreviewRows,...pageRows,...completionRows],[
   {title:"Pré-visualizações da página do autor",order:["Visitas à página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Visitas à página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
   {title:"Aberturas do livro",order:["Ler online - PT","Ler online - DE","Ler PDF - PT","Ler PDF - DE"],match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
-  {title:"Alemão",match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
+  {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",titleOffset:true,match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
+  {title:"Alemão",titleOffset:true,match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
