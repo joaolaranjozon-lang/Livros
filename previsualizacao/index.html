@@ -1423,19 +1423,12 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       window.gtag("event", gaName, {language: language, page_type: "book_preview"});
     }
   }
-  trackPreviewEvent(
-    "previsualizacao-idioma-" + lang + "-selecionado",
-    lang === "de" ? "Preview language selected: German" : "Preview language selected: Portuguese",
-    "preview_language_selected",
-    lang
-  );
-
   document.addEventListener("click", function (event) {
     var button = event.target && event.target.closest ? event.target.closest("button") : null;
     if (!button) return;
     var label = (button.textContent || "").trim().toLowerCase();
     var nextLanguage = label === "deutsch" ? "de" : label === "português" || label === "portugues" ? "pt" : null;
-    if (!nextLanguage || nextLanguage === lang) return;
+    if (!nextLanguage) return;
     lang = nextLanguage;
     trackPreviewEvent(
       "previsualizacao-idioma-" + lang + "-selecionado",
