@@ -303,7 +303,7 @@ module.exports = async function handler(req, res) {
             if (!grouped.has(key)) grouped.set(key, {
               source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
               landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 },
+              clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } },
               landingPages: []
             });
             const group = grouped.get(key);
@@ -318,7 +318,7 @@ module.exports = async function handler(req, res) {
             if (!grouped.has(key)) grouped.set(key, {
               source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
               landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
+              clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } }, landingPages: []
             });
             const group = grouped.get(key);
             if (event.medium && !group.mediums.includes(event.medium)) group.mediums.push(event.medium);
@@ -326,11 +326,11 @@ module.exports = async function handler(req, res) {
             else if (event.eventName === "campaign_landing") group.legacyLandingEvents += event.eventCount;
             else if (/^campaign_landing_/i.test(event.eventName)) group.landingEvents += event.eventCount;
             else if (event.eventName === "click_instagram_profile") group.instagramProfileClicks += event.eventCount;
-            else if (event.eventName === "click_book_pdf") group.clicks.pdfUnknown += event.eventCount;
-            else if (event.eventName === "book_click_online_pt") group.clicks.onlinePT += event.eventCount;
-            else if (event.eventName === "book_click_pdf_pt") group.clicks.pdfPT += event.eventCount;
-            else if (event.eventName === "book_click_online_de") group.clicks.onlineDE += event.eventCount;
-            else if (event.eventName === "book_click_pdf_de") group.clicks.pdfDE += event.eventCount;
+            else if (event.eventName === "click_book_pdf") group.clicks.ga4.pdfUnknown += event.eventCount;
+            else if (event.eventName === "book_click_online_pt") group.clicks.ga4.onlinePT += event.eventCount;
+            else if (event.eventName === "book_click_pdf_pt") group.clicks.ga4.pdfPT += event.eventCount;
+            else if (event.eventName === "book_click_online_de") group.clicks.ga4.onlineDE += event.eventCount;
+            else if (event.eventName === "book_click_pdf_de") group.clicks.ga4.pdfDE += event.eventCount;
           }
 
           // GoatCounter records the reading-button clicks as event paths that
@@ -346,11 +346,11 @@ module.exports = async function handler(req, res) {
             const key = source + "\\u0000" + name;
             if (!grouped.has(key)) grouped.set(key, {
               source, name, mediums: [], sessions: 0, pageviews: 0, landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
+              clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } }, landingPages: []
             });
             const group = grouped.get(key);
             const clickKey = (action === "online" ? "online" : "pdf") + (edition === "pt" ? "PT" : "DE");
-            group.clicks[clickKey] = Math.max(Number(group.clicks[clickKey] || 0), Number(event.count || 0));
+            group.clicks.goatcounter[clickKey] = Math.max(Number(group.clicks.goatcounter[clickKey] || 0), Number(event.count || 0));
           }
           return Array.from(grouped.values()).sort((a,b) => b.sessions - a.sessions);
         })(),
@@ -379,6 +379,7 @@ module.exports = async function handler(req, res) {
         return acc;
       }, {});
     console.info("GA4 tracked reading events:", JSON.stringify(ga4EventAudit));
+    console.info("GA4 source session audit:", JSON.stringify({ totalSessions: ga.sessions, sourceRows, reconciliation: sourceReconciliation }));
     console.info("Analytics data loaded:", JSON.stringify({
       range,
       goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pagePaths: pageRows.length, eventPaths: eventRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
