@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - diamantino-analytics-app
+      - diamantino-analytics-final
     paths:
       - 'analytics-app/**'
       - '.github/workflows/analytics-app-check.yml'
