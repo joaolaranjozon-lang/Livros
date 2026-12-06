@@ -197,7 +197,11 @@ function render(d){
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
  const allPageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)}));
  const pageRows=allPageRows.filter(x=>!/^Visualização – /.test(x.name));
- // Preview page views are page hits; completion is a separate custom event.
+ const eventTotals=new Map();
+ for(const item of (g.eventRows||[])){
+  const name=cleanEventLabel(item.name);
+  eventTotals.set(name,(eventTotals.get(name)||0)+Number(item.count||0));
+ }
  const previewViews=[
   {name:"Visualização – Português",count:0},
   {name:"Visualização – Alemão",count:0}
@@ -206,10 +210,8 @@ function render(d){
   const target=previewViews.find(x=>x.name===row.name);
   if(target)target.count+=Number(row.count||0);
  }
- // PDF opens are recorded by GoatCounter as custom events, not page paths.
- // Merge those event totals into the same "Aberturas do livro" section.
  const pdfOpens=(g.eventRows||[]).flatMap(x=>{
-  const event=String(x.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
+  const event=String(x.name||"").split(/[?#]/)[0].split("/").filter(Boolean).join("-").toLowerCase().replace(/_/g,"-");
   if(event==="pdf-clique-pt"||event==="livro-pt-pdf-aberto")return [{name:"Ler PDF - PT",count:Number(x.count||0)}];
   if(event==="pdf-clique-de"||event==="livro-de-pdf-aberto")return [{name:"Ler PDF - DE",count:Number(x.count||0)}];
   return [];
@@ -219,41 +221,34 @@ function render(d){
   if(existing)existing.count+=pdf.count;
   else pageRows.push(pdf);
  }
- // Completion events are distinct from opening/viewing the preview page.
- const previewCompletions=[
-  {name:"Conclusão da pré-visualização – Português",count:0},
-  {name:"Conclusão da pré-visualização – Alemão",count:0}
+ const languageChoices=[
+  {name:"Escolha do idioma - Português",count:eventTotals.get("Escolha do idioma - Português")||0},
+  {name:"Escolha do idioma - Alemão",count:eventTotals.get("Escolha do idioma - Alemão")||0}
  ];
- for(const row of (g.eventRows||[])){
-  const event=String(row.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
-  if(event==="previsualizacao-pt-fim")previewCompletions[0].count+=Number(row.count||0);
-  if(event==="previsualizacao-de-fim")previewCompletions[1].count+=Number(row.count||0);
- }
- groupedBars(el("pages"),[...pageRows,...previewViews,...previewCompletions],[
+ const readingStarts=[
+  {name:"Início da leitura - PT",count:eventTotals.get("Início da leitura - PT")||0},
+  {name:"Início da leitura - DE",count:eventTotals.get("Início da leitura - DE")||0}
+ ];
+ const previewCompletions=[
+  {name:"Conclusão da pré-visualização – Português",count:eventTotals.get("Conclusão da pré-visualização - Português")||0},
+  {name:"Conclusão da pré-visualização – Alemão",count:eventTotals.get("Conclusão da pré-visualização - Alemão")||0}
+ ];
+ groupedBars(el("pages"),[...previewViews,...languageChoices,...readingStarts,...pageRows,...previewCompletions],[
+  {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/.test(x.name)},
+  {title:"Escolha do idioma",match:x=>/^Escolha do idioma - (Português|Alemão)$/.test(x.name)},
+  {title:"Início da leitura",match:x=>/^Início da leitura - (PT|DE)$/.test(x.name)},
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/i.test(x.name)},
-  {title:"Conclusão da pré-visualização",match:x=>/^Conclusão da pré-visualização – (Português|Alemão)$/i.test(x.name)}
+  {title:"Conclusão da pré-visualização",match:x=>/^Conclusão da pré-visualização – (Português|Alemão)$/.test(x.name)}
  ]);
- const eventTotals=new Map();
- for(const item of (g.eventRows||[])){
-  const name=cleanEventLabel(item.name);
-  eventTotals.set(name,(eventTotals.get(name)||0)+Number(item.count||0));
- }
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
   "Escolha do idioma - Português","Escolha do idioma - Alemão",
   "Clique no PDF - PT","Clique no PDF - DE"
  ];
- const configuredEvents=configuredNames.map(name=>({name,count:eventTotals.get(name)||0}));
+ const configuredEvents=configuredNames.filter(name=>name.startsWith("Clique no PDF")).map(name=>({name,count:eventTotals.get(name)||0}));
  groupedBars(el("eventRows"),configuredEvents,[
-  {title:"Início da leitura",match:x=>/^Início da leitura - /.test(x.name)},
-  {title:"Escolha do idioma",match:x=>/^Escolha do idioma - /.test(x.name)},
   {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)}
  ]);
- const previewCompletionNames=[
-  "Conclusão da pré-visualização - Português",
-  "Conclusão da pré-visualização - Alemão"
- ];
  const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
   .filter(item=>!configuredNames.includes(item.name)&&!previewCompletionNames.includes(item.name))
   .sort((a,b)=>b.count-a.count);
