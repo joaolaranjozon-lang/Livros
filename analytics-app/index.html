@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#11100e">
+<title>Diamantino Analytics</title>
+<meta name="description" content="Painel privado de análise do projeto Diamantino — GoatCounter e Google Analytics 4.">
+<style>
+:root{color-scheme:dark;--bg:#0e0e0d;--panel:#171715;--panel2:#1d1c19;--line:#343128;--gold:#d8b66a;--gold2:#f0d99c;--muted:#a9a397;--text:#f4f0e7;--green:#80c49a;--red:#e58b82;--radius:16px}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 75% -10%,#302817 0,transparent 38%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,sans-serif}
+header{max-width:1280px;margin:auto;padding:28px 24px 18px;display:flex;justify-content:space-between;align-items:center;gap:16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:13px}.mark{width:42px;height:42px;border:1px solid var(--gold);border-radius:12px;display:grid;place-items:center;color:var(--gold);font:700 19px Georgia,serif}.eyebrow{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--gold)}h1{font:500 24px/1.2 Georgia,serif;margin:3px 0 0}.status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:8px}.dot{width:8px;height:8px;border-radius:50%;background:#777}.dot.ok{background:var(--green)}.dot.bad{background:var(--red)}
+main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap}.sub{color:var(--muted);font-size:13px}.actions{display:flex;gap:8px;align-items:center}select,button{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 13px;font:inherit}button{cursor:pointer}button.primary{border-color:#806a3d;color:var(--gold2)}button:disabled{opacity:.5;cursor:wait}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}.card{background:linear-gradient(145deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:var(--radius);padding:18px;min-width:0}.metric-label{color:var(--muted);font-size:12px;letter-spacing:.06em;text-transform:uppercase}.metric{font:500 30px/1.2 Georgia,serif;margin:10px 0 4px;color:var(--gold2)}.hint{color:var(--muted);font-size:12px}.section{margin-top:16px}.section h2{font:500 19px Georgia,serif;margin:0 0 13px}.two{display:grid;grid-template-columns:1.35fr 1fr;gap:14px}.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.chart{width:100%;height:220px;display:block;overflow:visible}.chart text{fill:var(--muted);font-size:11px}.chart .gridline{stroke:var(--line);stroke-width:1}.chart .area{fill:url(#goldfade)}.chart .line{fill:none;stroke:var(--gold);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.legend{display:flex;gap:15px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin-top:8px}.legend span:before{content:"";display:inline-block;width:7px;height:7px;background:var(--gold);border-radius:50%;margin-right:7px}
+.table{width:100%;border-collapse:collapse;font-size:13px}.table th,.table td{padding:10px 6px;border-bottom:1px solid var(--line);text-align:left}.table th{color:var(--muted);font-weight:500}.table td:last-child,.table th:last-child{text-align:right;font-variant-numeric:tabular-nums}.barrow{display:grid;grid-template-columns:minmax(90px,1fr) 2fr 48px;align-items:center;gap:10px;margin:12px 0;font-size:13px}.barbg{height:7px;background:#302e28;border-radius:9px;overflow:hidden}.barfill{height:100%;background:linear-gradient(90deg,#9b7a3d,var(--gold2));border-radius:9px}.barval{text-align:right;color:var(--muted);font-variant-numeric:tabular-nums}
+.notice{margin-top:16px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:#171613;color:var(--muted);font-size:13px}.notice strong{color:var(--gold2)}.notice.error{border-color:#70413d;color:#e6b1aa}.notice.success{border-color:#3d6249;color:#b9ddc4}.empty{padding:32px 16px;text-align:center;color:var(--muted)}footer{max-width:1280px;margin:22px auto 0;padding:16px 24px 30px;border-top:1px solid var(--line);font-size:11px;color:#77746c}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.two{grid-template-columns:1fr}.three{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){header{padding:20px 16px}.status{display:none}main{padding:18px 14px}.grid{gap:9px}.card{padding:14px}.metric{font-size:25px}.three{grid-template-columns:1fr}.toolbar{align-items:flex-start}.actions{width:100%}.actions select{flex:1}}
+</style>
+</head>
+<body>
+<header><div class="brand"><div class="mark">D</div><div><div class="eyebrow">Diamantino · painel privado</div><h1>Analytics</h1></div></div><div class="status"><span class="dot" id="statusDot"></span><span id="statusText">A aguardar ligação segura</span></div></header>
+<main>
+<div class="toolbar"><div><div class="eyebrow">Visão geral</div><div class="sub" id="periodLabel">Últimos 30 dias · Europe/Berlin</div></div><div class="actions"><select id="range" aria-label="Período"><option value="7d">Últimos 7 dias</option><option value="30d" selected>Últimos 30 dias</option><option value="90d">Últimos 90 dias</option></select><button class="primary" id="refresh">Atualizar dados</button></div></div>
+<section class="grid" aria-label="Indicadores principais">
+<div class="card"><div class="metric-label">Visualizações</div><div class="metric" id="pageviews">—</div><div class="hint">GoatCounter · pageviews</div></div>
+<div class="card"><div class="metric-label">Sessões</div><div class="metric" id="sessions">—</div><div class="hint">Google Analytics 4</div></div>
+<div class="card"><div class="metric-label">Utilizadores ativos</div><div class="metric" id="users">—</div><div class="hint">Google Analytics 4</div></div>
+<div class="card"><div class="metric-label">Eventos</div><div class="metric" id="events">—</div><div class="hint">GoatCounter · eventos</div></div>
+</section>
+<section class="section two">
+<div class="card"><h2>Evolução diária</h2><div id="trend" class="empty">À espera dos dados da API segura.</div><div class="legend"><span>Visualizações de página (GA4)</span></div></div>
+<div class="card"><h2>Reconciliação das plataformas</h2><div id="reconcile" class="empty">A comparação será apresentada quando os dois relatórios estiverem disponíveis.</div></div>
+</section>
+<section class="section three">
+<div class="card"><h2>Origens de tráfego</h2><div id="sources" class="empty">Sem dados carregados.</div></div>
+<div class="card"><h2>Páginas e eventos</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
+<div class="card"><h2>Campanhas</h2><div id="campaigns" class="empty">Sem dados carregados.</div></div>
+</section>
+<section class="section two">
+<div class="card"><h2>Localização</h2><div id="locations" class="empty">Sem dados carregados.</div></div>
+<div class="card"><h2>Atividade em tempo real</h2><div id="realtime" class="empty">Sem dados carregados.</div></div>
+</section>
+<div class="notice" id="notice"><strong>Ligação ainda não configurada.</strong> O painel está preparado para receber os dados através da API privada. Nenhuma chave de GoatCounter ou Google é guardada neste navegador.</div>
+</main>
+<footer>Diamantino Analytics · Dados privados · Fuso horário Europe/Berlin · As métricas das duas plataformas têm definições diferentes e não devem ser somadas.</footer>
+<script>
+/*
+ API contract (Cloudflare Worker, protected by Cloudflare Access):
+ GET /api/dashboard?range=7d|30d|90d
+ JSON:
+ {
+   generated_at:"ISO-8601", period:{start:"YYYY-MM-DD",end:"YYYY-MM-DD"},
+   goatcounter:{pageviews:0,events:0,total:0,pages:[{path,count}],sources:[{name,count}],campaigns:[{name,count}],countries:[{name,count}]},
+   ga4:{sessions:0,activeUsers:0,pageviews:0,eventCount:0,daily:[{date,pageviews,sessions,activeUsers}],sources:[{name,sessions}],campaigns:[{name,sessions}],cities:[{name,users,sessions}],realtime:[{page,country,activeUsers}]},
+   reconciliation:{pageviews:{goatcounter:0,ga4:0,difference:0},events:{goatcounter:0,ga4:0,difference:0}}
+ }
+*/
+const API_BASE = document.querySelector('meta[name="analytics-api"]')?.content?.trim() || "";
+const fmt = n => Number(n||0).toLocaleString("pt-PT");
+const el = id => document.getElementById(id);
+function listBars(target, rows, valueKey="count", nameKey="name"){
+ if(!rows?.length){target.innerHTML='<div class="empty">Sem dados para este período.</div>';return}
+ const max=Math.max(1,...rows.map(x=>Number(x[valueKey]||0)));
+ target.innerHTML=rows.slice(0,8).map(x=>'<div class="barrow"><span title="'+esc(x[nameKey]||"Sem identificação")+'">'+esc(x[nameKey]||"Sem identificação")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("");
+}
+function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function trend(rows){
+ if(!rows?.length){el("trend").innerHTML='<div class="empty">Sem dados diários.</div>';return}
+ const w=620,h=205,p=28,vals=rows.map(x=>Number(x.pageviews||0)),max=Math.max(1,...vals),step=(w-p*2)/Math.max(1,vals.length-1);
+ const pts=vals.map((v,i)=>[p+i*step,h-p-(v/max)*(h-p*2)]);
+ const line=pts.map((a,i)=>(i?"L":"M")+a[0].toFixed(1)+","+a[1].toFixed(1)).join(" ");
+ const area=line+" L"+pts[pts.length-1][0]+","+(h-p)+" L"+pts[0][0]+","+(h-p)+" Z";
+ const ticks=[0,.5,1].map(t=>'<line class="gridline" x1="'+p+'" y1="'+(h-p-t*(h-2*p))+'" x2="'+(w-p)+'" y2="'+(h-p-t*(h-2*p))+'"/><text x="2" y="'+(h-p-t*(h-2*p)+4)+'">'+fmt(Math.round(max*t))+'</text>').join("");
+ el("trend").innerHTML='<svg class="chart" viewBox="0 0 '+w+' '+h+'" role="img" aria-label="Evolução diária de visualizações"><defs><linearGradient id="goldfade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#d8b66a" stop-opacity=".28"/><stop offset="1" stop-color="#d8b66a" stop-opacity="0"/></linearGradient></defs>'+ticks+'<path class="area" d="'+area+'"/><path class="line" d="'+line+'"/><text x="'+p+'" y="'+(h-3)+'">'+esc(rows[0].date||"")+'</text><text x="'+(w-p)+'" y="'+(h-3)+'" text-anchor="end">'+esc(rows[rows.length-1].date||"")+'</text></svg>';
+}
+function table(target,rows,keys){
+ if(!rows?.length){target.innerHTML='<div class="empty">Sem dados para este período.</div>';return}
+ target.innerHTML='<table class="table"><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,8).map(r=>'<tr>'+keys.map(k=>'<td>'+esc(k.format?r[k.key]===undefined?"—":k.format(r[k.key]):r[k.key]??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
+}
+function setStatus(ok,msg){el("statusDot").className="dot "+(ok?"ok":"bad");el("statusText").textContent=msg}
+function render(d){
+ const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
+ el("pageviews").textContent=fmt(g.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.events);
+ el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
+ trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");listBars(el("pages"),g.pages);listBars(el("campaigns"),a.campaigns||g.campaigns,"sessions");
+ listBars(el("locations"),a.cities?.length?a.cities:g.countries,a.cities?.length?"users":"count");
+ const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
+ const p=r.pageviews||{},e=r.events||{};
+ el("reconcile").innerHTML='<table class="table"><thead><tr><th>Métrica</th><th>GoatCounter</th><th>GA4</th><th>Diferença</th></tr></thead><tbody><tr><td>Visualizações</td><td>'+fmt(p.goatcounter)+'</td><td>'+fmt(p.ga4)+'</td><td>'+fmt(p.difference)+'</td></tr><tr><td>Eventos</td><td>'+fmt(e.goatcounter)+'</td><td>'+fmt(e.ga4)+'</td><td>'+fmt(e.difference)+'</td></tr></tbody></table><p class="hint">A diferença é um controlo de consistência, não significa necessariamente erro.</p>';
+ el("notice").className="notice success";el("notice").innerHTML='<strong>Dados atualizados.</strong> Última atualização: '+esc(d.generated_at||"não indicada")+'. Credenciais mantidas no servidor.';
+}
+async function load(){
+ const b=el("refresh");b.disabled=true;b.textContent="A atualizar…";
+ try{
+  if(!API_BASE)throw new Error("Falta configurar o endereço da API privada no meta analytics-api.");
+  const url=new URL("/api/dashboard",API_BASE);url.searchParams.set("range",el("range").value);
+  const res=await fetch(url,{credentials:"include",headers:{Accept:"application/json"}});
+  if(res.status===401||res.status===403)throw new Error("A autenticação Cloudflare Access é necessária ou expirou.");
+  if(!res.ok)throw new Error("A API respondeu com o estado "+res.status+".");
+  const data=await res.json();render(data);setStatus(true,"Ligação segura ativa");
+ }catch(err){
+  setStatus(false,"Sem ligação aos dados");
+  el("notice").className="notice error";el("notice").innerHTML="<strong>Não foi possível carregar os dados.</strong> "+esc(err.message)+" O painel não apresenta valores inventados.";
+ }finally{b.disabled=false;b.textContent="Atualizar dados"}
+}
+el("refresh").addEventListener("click",load);el("range").addEventListener("change",load);
+if(API_BASE)load();else setStatus(false,"API por configurar");
+</script>
+</body></html>
