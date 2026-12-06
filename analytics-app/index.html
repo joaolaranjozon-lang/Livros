@@ -141,19 +141,21 @@ function renderCampaignGroups(target, rows){
 }
 function cleanEventLabel(value){
  const raw=String(value??"").trim();
- const slug=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").replace(/\.[a-z0-9]+$/i,"").toLowerCase().replace(/_/g,"-");
- if(slug==="previsualizacao-pt-fim")return "Pré-visualização concluída - Português";
- if(slug==="previsualizacao-de-fim")return "Pré-visualização concluída - Alemão";
- if(slug==="previsualizacao-idioma-pt-selecionado")return "Idioma selecionado - Português";
- if(slug==="previsualizacao-idioma-de-selecionado")return "Idioma selecionado - Alemão";
- if(slug==="previsualizacao-pt-inicio")return "Início de visualização - Português";
- if(slug==="previsualizacao-de-inicio")return "Início de visualização - Alemão";
- const lang=/(^|-)de($|-)|deutsch/.test(slug)?"DE":/(^|-)pt($|-)|portugues/.test(slug)?"PT":"";
- if(/pdf.*(clique|click)|(clique|click).*pdf/.test(slug))return "Clique no PDF"+(lang?" - "+lang:"");
- if(/(ler|lesen|online).*(inicio|start)|(inicio|start).*(ler|lesen|online)|reading-start/.test(slug))return "Início de leitura"+(lang?" - "+lang:"");
- if(/pdf/.test(slug))return "Leitura do PDF"+(lang?" - "+lang:"");
- if(/online|ler|lesen/.test(slug))return "Leitura online"+(lang?" - "+lang:"");
- return slug.replace(/[-]+/g," ").replace(/\b\w/g,c=>c.toUpperCase())||"Evento sem nome";
+ const slug=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").replace(/\.[a-z0-9]+$/i,"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_/\s]+/g,"-").replace(/[^a-z0-9-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
+ const lang=/(^|-)de($|-)|deutsch|german/.test(slug)?"DE":/(^|-)pt($|-)|portugues|portuguese/.test(slug)?"PT":"";
+ const suffix=lang?" - "+lang:"";
+ if(/previsualizacao/.test(slug)){
+  if(/(fim|complete|conclu)/.test(slug))return "Conclusão da pré-visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
+  if(/(idioma|language).*(selecion|select)|(selecion|select).*(idioma|language)/.test(slug))return "Escolha do idioma"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
+  if(/(inicio|start)/.test(slug))return "Início da visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
+ }
+ if(/(idioma|language).*(selecion|select)|(selecion|select).*(idioma|language)/.test(slug))return "Escolha do idioma"+suffix;
+ if(/pdf.*(clique|click)|(clique|click).*pdf/.test(slug))return "Clique no PDF"+suffix;
+ if(/(inicio|start).*(leitura|ler|lesen|online|reading)|(leitura|ler|lesen|online|reading).*(inicio|start)/.test(slug))return "Início da leitura"+suffix;
+ if(/leitura-online|online-leitura|reading-online/.test(slug))return "Início da leitura"+suffix;
+ if(/pdf/.test(slug))return "Leitura do PDF"+suffix;
+ if(/online|ler|lesen|reading/.test(slug))return "Leitura online"+suffix;
+ return slug.replace(/-+/g," ").replace(/\b\w/g,c=>c.toUpperCase())||"Evento sem nome";
 }
 function trend(rows){
  if(!rows?.length){el("trend").innerHTML='<div class="empty">Sem dados diários.</div>';return}
@@ -208,10 +210,32 @@ function render(d){
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
   {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/i.test(x.name)}
  ]);
- const configuredEvents=(g.eventRows||[]).map(x=>({...x,name:cleanEventLabel(x.name)}));
+ const eventTotals=new Map();
+ for(const item of (g.eventRows||[])){
+  const name=cleanEventLabel(item.name);
+  eventTotals.set(name,(eventTotals.get(name)||0)+Number(item.count||0));
+ }
+ const configuredEvents=[
+  {name:"Início da leitura - PT",count:0},
+  {name:"Início da leitura - DE",count:0},
+  {name:"Escolha do idioma - Português",count:0},
+  {name:"Escolha do idioma - Alemão",count:0},
+  {name:"Clique no PDF - PT",count:0},
+  {name:"Clique no PDF - DE",count:0},
+  {name:"Conclusão da pré-visualização - Português",count:0},
+  {name:"Conclusão da pré-visualização - Alemão",count:0}
+ ];
+ for(const [name,count] of eventTotals){
+  const existing=configuredEvents.find(x=>x.name===name);
+  if(existing)existing.count+=count;
+  else configuredEvents.push({name,count});
+ }
  groupedBars(el("eventRows"),configuredEvents,[
-  {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura|início de visualização|pré-visualização|idioma selecionado/i.test(x.name)},
-  {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura|início de visualização|pré-visualização|idioma selecionado/i.test(x.name)}
+  {title:"Início da leitura",match:x=>/^Início da (leitura|visualização) - /.test(x.name)},
+  {title:"Escolha do idioma",match:x=>/^Escolha do idioma - /.test(x.name)},
+  {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)},
+  {title:"Conclusão da pré-visualização",match:x=>/^Conclusão da pré-visualização - /.test(x.name)},
+  {title:"Outros eventos",match:x=>!/^(Início da (leitura|visualização)|Escolha do idioma|Clique no PDF|Conclusão da pré-visualização) - /.test(x.name)}
  ]);
  renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
