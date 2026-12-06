@@ -56,6 +56,7 @@ function listBars(target, rows, valueKey="count", nameKey="name"){
  target.innerHTML=rows.slice(0,8).map(x=>'<div class="barrow"><span title="'+esc(x[nameKey]||"Sem identificação")+'">'+esc(x[nameKey]||"Sem identificação")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("");
 }
 function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function cleanPageLabel(value){const label=String(value??"").trim().replace(/^\/+|\/+$/g,"").trim();return label||"Início"}
 function trend(rows){
  if(!rows?.length){el("trend").innerHTML='<div class="empty">Sem dados diários.</div>';return}
  const w=620,h=205,p=28,vals=rows.map(x=>Number(x.pageviews||0)),max=Math.max(1,...vals),step=(w-p*2)/Math.max(1,vals.length-1);
@@ -78,7 +79,7 @@ function render(d){
  const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
  el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
- trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");listBars(el("pages"),g.pages);listBars(el("eventRows"),g.eventRows);listBars(el("campaigns"),a.campaigns||g.campaigns,"sessions");
+ trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");listBars(el("pages"),(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)})));listBars(el("eventRows"),g.eventRows);listBars(el("campaigns"),a.campaigns||g.campaigns,"sessions");
  renderLocations(el("locations"),a.locations||[]);
  const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
  const p=r.pageviews||{},e=r.events||{};
