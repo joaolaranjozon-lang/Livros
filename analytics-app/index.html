@@ -178,7 +178,7 @@ function render(d){
  el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
- const pageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)}));
+ const pageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)})).filter(x=>!/^Visualização – /.test(x.name));
  // PDF opens are recorded by GoatCounter as custom events, not page paths.
  // Merge those event totals into the same "Aberturas do livro" section.
  const pdfOpens=(g.eventRows||[]).flatMap(x=>{
@@ -193,12 +193,12 @@ function render(d){
   else pageRows.push(pdf);
  }
  // Preview completion is a custom event, not a pageview. Show only completed previews here.
- const previewCompletions=(g.eventRows||[]).flatMap(x=>{
+ const previewCompletions=[{name:"Visualização – Português",count:0},{name:"Visualização – Alemão",count:0},...(g.eventRows||[]).flatMap(x=>{
   const event=String(x.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
   if(event==="previsualizacao-pt-fim")return [{name:"Visualização – Português",count:Number(x.count||0)}];
   if(event==="previsualizacao-de-fim")return [{name:"Visualização – Alemão",count:Number(x.count||0)}];
   return [];
- });
+ })];
  for(const preview of previewCompletions){
   const existing=pageRows.find(x=>x.name===preview.name);
   if(existing)existing.count+=preview.count;
