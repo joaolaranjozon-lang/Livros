@@ -191,9 +191,9 @@ module.exports = async function handler(req, res) {
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
-      gaReport(token, ["sessionSource", "sessionCampaignName", "landingPagePlusQueryString"], ["sessions"], start, today),
+      gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "landingPagePlusQueryString"], ["sessions"], start, today),
       // Associa visualizações e cliques nos botões de leitura à origem e à campanha da sessão.
-      gaReport(token, ["sessionSource", "sessionCampaignName", "eventName"], ["eventCount"], start, today),
+      gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "eventName"], ["eventCount"], start, today),
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
@@ -263,27 +263,34 @@ module.exports = async function handler(req, res) {
         sources: rows(sources, ["name"], ["sessions"]),
         campaigns: (() => {
           const grouped = new Map();
-          for (const item of rows(gaCampaigns, ["source", "name", "landingPage"], ["sessions"])) {
+          for (const item of rows(gaCampaigns, ["source", "medium", "name", "landingPage"], ["sessions"])) {
             const key = item.source + "\\u0000" + item.name;
             if (!grouped.has(key)) grouped.set(key, {
-              source: item.source, name: item.name, sessions: 0, pageviews: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 },
+              source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
+              landingEvents: 0, instagramProfileClicks: 0,
+              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 },
               landingPages: []
             });
             const group = grouped.get(key);
+            if (item.medium && !group.mediums.includes(item.medium)) group.mediums.push(item.medium);
             group.sessions += item.sessions;
             if (item.landingPage && item.landingPage !== "(not set)" && !group.landingPages.includes(item.landingPage)) {
               group.landingPages.push(item.landingPage);
             }
           }
-          for (const event of rows(campaignEvents, ["source", "name", "eventName"], ["eventCount"])) {
+          for (const event of rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount"])) {
             const key = event.source + "\\u0000" + event.name;
             if (!grouped.has(key)) grouped.set(key, {
-              source: event.source, name: event.name, sessions: 0, pageviews: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 }, landingPages: []
+              source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
+              landingEvents: 0, instagramProfileClicks: 0,
+              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
             });
             const group = grouped.get(key);
+            if (event.medium && !group.mediums.includes(event.medium)) group.mediums.push(event.medium);
             if (event.eventName === "page_view") group.pageviews += event.eventCount;
+            else if (/^campaign_landing(?:_|$)/i.test(event.eventName)) group.landingEvents += event.eventCount;
+            else if (event.eventName === "click_instagram_profile") group.instagramProfileClicks += event.eventCount;
+            else if (event.eventName === "click_book_pdf") group.clicks.pdfUnknown += event.eventCount;
             else if (event.eventName === "book_click_online_pt") group.clicks.onlinePT += event.eventCount;
             else if (event.eventName === "book_click_pdf_pt") group.clicks.pdfPT += event.eventCount;
             else if (event.eventName === "book_click_online_de") group.clicks.onlineDE += event.eventCount;
@@ -302,8 +309,8 @@ module.exports = async function handler(req, res) {
             const action = match[4].toLowerCase();
             const key = source + "\\u0000" + name;
             if (!grouped.has(key)) grouped.set(key, {
-              source, name, sessions: 0, pageviews: 0,
-              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 }, landingPages: []
+              source, name, mediums: [], sessions: 0, pageviews: 0, landingEvents: 0, instagramProfileClicks: 0,
+              clicks: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, landingPages: []
             });
             const group = grouped.get(key);
             const clickKey = (action === "online" ? "online" : "pdf") + (edition === "pt" ? "PT" : "DE");
