@@ -241,7 +241,7 @@ module.exports = async function handler(req, res) {
     }));
     const completeDaily = [];
     for (let day = start; day <= today; day = shiftDate(day, 1)) {
-      completeDaily.push(dailyByDate.get(day) || { date: day, sessions: 0, activeUsers: 0, pageviews: 0 });
+      completeDaily.push(dailyByDate.get(day) || { date: day, sessions: null, activeUsers: null, pageviews: null });
     }
 
     const countryTotals = rows(countriesGa, ["name"], ["activeUsers", "sessions"]);
@@ -258,6 +258,10 @@ module.exports = async function handler(req, res) {
 
     const sourceRows = rows(sources, ["name"], ["sessions"]);
     const sourceSessionsReported = sourceRows.reduce((sum, item) => sum + item.sessions, 0);
+    const sourceUnassignedSessions = sourceRows
+      .filter(item => String(item.name).toLowerCase() === "(not set)")
+      .reduce((sum, item) => sum + item.sessions, 0);
+    const sourceAttributedSessions = sourceSessionsReported - sourceUnassignedSessions;
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
@@ -283,6 +287,8 @@ module.exports = async function handler(req, res) {
         daysWithData: sparseDaily.length,
         daysInPeriod: completeDaily.length,
         sourceSessionsReported,
+        sourceAttributedSessions,
+        sourceUnassignedSessions,
         sourceSessionDelta: sourceSessionsReported - ga.sessions,
         sources: sourceRows,
         campaigns: (() => {
