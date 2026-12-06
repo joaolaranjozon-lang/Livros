@@ -95,7 +95,9 @@ function cleanPageLabel(value){
 function groupedBars(target, rows, groups, valueKey="count"){
  if(!rows?.length){target.innerHTML='<div class="empty">Sem dados para este período.</div>';return}
  const max=Math.max(1,...rows.map(x=>Number(x[valueKey]||0)));
- target.innerHTML=groups.map(group=>{
+ const sectionTitle=groups.find(group=>group.sectionTitle)?.sectionTitle;
+ const heading=sectionTitle?'<div style="font:500 19px Georgia,serif;color:var(--text);margin:18px 0 13px">'+esc(sectionTitle)+'</div>':"";
+ target.innerHTML=heading+groups.map(group=>{
   const items=rows.filter(group.match);
   if(!items.length)return "";
   return '<div style="margin:5px 0 16px"><div style="font:500 14px Georgia,serif;color:var(--gold2);padding:5px 0 2px;border-bottom:1px solid var(--line)">'+esc(group.title)+'</div>'+
@@ -246,7 +248,7 @@ function render(d){
   {title:"Início da leitura",match:x=>/^Início da leitura - (PT|DE)$/.test(x.name)},
   {title:"Aberturas do livro · Português",match:x=>/^Ler (online|PDF) - PT$/i.test(x.name)},
   {title:"Aberturas do livro · Alemão",match:x=>/^Ler (online|PDF) - DE$/i.test(x.name)},
-  {title:"Português",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
+  {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
   {title:"Alemão",match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
