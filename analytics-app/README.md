@@ -1,85 +1,50 @@
-# Diamantino Analytics — interface
+# Diamantino Analytics
 
-Interface autónoma para o painel privado de métricas do projeto Diamantino.
+Painel privado para cruzar estatísticas do GoatCounter com Google Analytics 4.
 
-## Estado
+## Arquitetura
 
-- Interface responsiva criada em `analytics-app/index.html`.
-- Não inclui chaves nem credenciais no browser.
-- Não está publicada em GitHub Pages: este repositório é público e o painel tem de permanecer privado.
-- A ligação depende de uma API Cloudflare Worker protegida por Cloudflare Access.
+- Interface e API: Vercel (a API é uma Vercel Function em \`api/dashboard.js\`).
+- Autenticação: proteção de deployment da Vercel (SSO/Deployment Protection).
+- Dados: GoatCounter API e Google Analytics Data API.
+- O browser comunica apenas com \`/api/dashboard\`, no mesmo domínio. Não há CORS nem chaves no frontend.
+- Não utiliza Cloudflare nem TinyFish.
 
-## Contrato esperado da API
+## Variáveis de ambiente na Vercel
 
-`GET /api/dashboard?range=7d|30d|90d`
+Configurar no projeto \`diamantino-analytics\`, ambiente Production (e Preview apenas se necessário):
 
-Resposta JSON:
+| Nome | Tipo | Valor |
+|---|---|---|
+| \`GOATCOUNTER_API_TOKEN\` | Sensitive | Token API do site GoatCounter \`diamantino\` |
+| \`GA4_SERVICE_ACCOUNT_JSON\` | Sensitive | JSON integral da conta de serviço Google com acesso de leitura à propriedade GA4 |
+| \`GA4_PROPERTY_ID\` | Plain | \`567522129\` |
+| \`GOATCOUNTER_SITE\` | Plain | \`diamantino\` |
 
-```json
-{
-  "generated_at": "2026-12-06T09:00:00+01:00",
-  "period": {"start": "2026-11-07", "end": "2026-12-06"},
-  "goatcounter": {
-    "pageviews": 120,
-    "events": 35,
-    "total": 155,
-    "pages": [{"path": "/Livros/", "count": 80}],
-    "sources": [{"name": "Google", "count": 30}],
-    "campaigns": [{"name": "Instagram", "count": 12}],
-    "countries": [{"name": "Germany", "count": 20}]
-  },
-  "ga4": {
-    "sessions": 95,
-    "activeUsers": 72,
-    "pageviews": 110,
-    "eventCount": 140,
-    "daily": [{"date": "2026-12-06", "pageviews": 10, "sessions": 8, "activeUsers": 7}],
-    "sources": [{"name": "google", "sessions": 25}],
-    "campaigns": [{"name": "instagram / social", "sessions": 12}],
-    "cities": [{"name": "Bremen", "users": 5, "sessions": 7}],
-    "realtime": [{"page": "/Livros/", "country": "Germany", "activeUsers": 1}]
-  },
-  "reconciliation": {
-    "pageviews": {"goatcounter": 120, "ga4": 110, "difference": -10},
-    "events": {"goatcounter": 35, "ga4": 140, "difference": 105}
-  }
-}
-```
+O Measurement ID \`G-6KMC9FWBNE\` não é o Property ID da Data API. O Property ID usado na API é \`567522129\`.
 
-Os valores acima são apenas um exemplo de estrutura, não dados reais.
+## Segurança
 
-## Requisitos de segurança e publicação
+- A proteção de deployment da Vercel deve permanecer ativa para Production e Preview.
+- Não adicionar domínios públicos personalizados sem confirmar que a proteção também os cobre.
+- Nunca colocar tokens, service-account JSON ou dados individuais de visitantes no HTML ou no Git.
+- A API não guarda dados em disco nem usa cache público.
+- A API valida a origem quando o browser envia o cabeçalho Origin; esta validação é uma camada adicional, não substitui a autenticação Vercel.
+- Não expor relatórios com dados de visitantes em GitHub Pages ou repositórios públicos.
 
-1. Hospedar a interface numa rota privada protegida por Cloudflare Access.
-2. Configurar o endereço da API no elemento `meta[name="analytics-api"]`; nunca inserir tokens no HTML ou JavaScript.
-3. A API deve validar a sessão Access e manter as credenciais GoatCounter e GA4 apenas como secrets do Worker.
-4. Restringir CORS ao domínio privado da interface.
-5. Validar os intervalos permitidos e limitar pedidos.
-6. Confirmar que os totais, períodos e definições das métricas são preservados na resposta.
+## Endpoint
 
-## Fontes de dados já existentes
+\`GET /api/dashboard?range=7d|30d|90d\`
 
-O workflow `.github/workflows/goatcounter-report.yml` já recolhe dados GoatCounter e GA4, gera relatórios JSON e reconcilia os períodos em Europe/Berlin. O painel deve reutilizar essa lógica e não expor os artefactos de relatório num site público.
+Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4, atividade em tempo real e reconciliação GoatCounter ↔ GA4.
 
+## Testes antes de considerar concluído
 
-## Integração do Worker
+1. Confirmar autenticação Vercel no painel e endpoint.
+2. Configurar as quatro variáveis acima.
+3. Testar os períodos 7, 30 e 90 dias.
+4. Confirmar totais e qualidade dos dados nas duas plataformas.
+5. Confirmar que erros não revelam credenciais nem detalhes sensíveis.
+6. Confirmar que o deployment não fica acessível sem autenticação.
 
-O ficheiro `worker.js` é a API, não é ainda uma API publicada. Para a colocar em produção:
-
-1. Criar um Worker gratuito na conta Cloudflare que controla o domínio do painel.
-2. Publicar `analytics-app/worker.js` como código do Worker.
-3. Definir as variáveis `GOATCOUNTER_SITE=diamantino`, `GA4_PROPERTY_ID=567522129` e `ALLOWED_ORIGIN` (origem HTTPS exata do painel privado).
-4. Criar os secrets do Worker `GOATCOUNTER_API_TOKEN` e `GA4_SERVICE_ACCOUNT_JSON`. O primeiro deve ser copiado do secret já existente `GOATCOUNTER_API_KEY` no GitHub; o segundo deve ser o JSON integral da conta de serviço Google. Nunca colocar estes valores no código, no HTML, em commits ou em mensagens.
-5. Conceder à conta de serviço acesso de leitura à propriedade GA4 567522129.
-6. Criar uma aplicação Cloudflare Access para proteger o hostname do Worker e o hostname do painel, permitindo apenas a identidade autorizada. A validação CORS no Worker não substitui o Access.
-7. Definir `meta[name="analytics-api"]` no HTML com a origem HTTPS do Worker, testar os três períodos e confirmar os totais antes de retirar o aviso de configuração.
-
-O ID `567522129` é o Property ID utilizado pelo workflow de reconciliação existente. Não é o Measurement ID `G-6KMC9FWBNE`.
-
-## Validação automática
-
-O workflow `.github/workflows/analytics-app-check.yml` verifica a sintaxe do Worker com Node.js e procura marcadores de credenciais no frontend em cada alteração da aplicação.
-
-## Limitação atual
-
-O código e o painel estão versionados, mas não se deve declarar a aplicação operacional até existir um Worker publicado, uma aplicação Access ativa, credenciais configuradas como secrets e um teste real bem-sucedido. O repositório é público: relatórios com dados de visitantes nunca devem ser gravados no site ou publicados como artefactos públicos.
+O ficheiro \`worker.js\` é legado da primeira arquitetura e não é utilizado pela implementação Vercel.
