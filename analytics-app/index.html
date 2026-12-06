@@ -81,8 +81,8 @@ function groupedBars(target, rows, groups, valueKey="count"){
 }
 function classifyBookEdition(row){
  const text=[row.landingPage,row.name,row.campaign].filter(Boolean).join(" ").toLowerCase();
- if(/(^|[^a-z])(de|de-de|deutsch|german)([^a-z]|$)|lesen|buch|lang=de|locale=de/.test(text))return "DE";
- if(/(^|[^a-z])(pt|pt-pt|portugues|portuguese)([^a-z]|$)|ler-pt|livro-pt|lang=pt|locale=pt/.test(text))return "PT";
+ if(/(^|[\\/_?&=-])(de|de-de|deutsch|german)(?=$|[\\/?&#=._-])|lesen|buch|lang=de|locale=de/.test(text))return "DE";
+ if(/(^|[\\/_?&=-])(pt|pt-pt|portugues|portuguese)(?=$|[\\/?&#=._-])|ler-pt|livro-pt|lang=pt|locale=pt/.test(text))return "PT";
  return "unknown";
 }
 function renderCampaignGroups(target, rows){
