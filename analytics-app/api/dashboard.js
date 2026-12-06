@@ -44,6 +44,20 @@ function rows(data, dimensions, metrics) {
       [key, Number(row.metricValues?.[i]?.value || 0)]))
   }));
 }
+function reconcileSourceSessions(sourceRows, totalSessions) {
+  const sourceSessionsReported = sourceRows.reduce((sum, item) => sum + item.sessions, 0);
+  const sourceUnassignedSessions = sourceRows
+    .filter(item => String(item.name).toLowerCase() === "(not set)")
+    .reduce((sum, item) => sum + item.sessions, 0);
+  const sourceAttributedSessions = sourceSessionsReported - sourceUnassignedSessions;
+  return {
+    sourceSessionsReported,
+    sourceAttributedSessions,
+    sourceUnassignedSessions,
+    sourceSessionDelta: sourceSessionsReported - totalSessions,
+    sourceAttributedSessionDelta: sourceAttributedSessions - totalSessions
+  };
+}
 async function goat(path, params) {
   const url = new URL("https://" + SITE + ".goatcounter.com/api/v0" + path);
   for (const [key, value] of Object.entries(params || {})) {
@@ -256,11 +270,7 @@ module.exports = async function handler(req, res) {
     })).sort((a, b) => b.users - a.users);
 
     const sourceRows = rows(sources, ["name"], ["sessions"]);
-    const sourceSessionsReported = sourceRows.reduce((sum, item) => sum + item.sessions, 0);
-    const sourceUnassignedSessions = sourceRows
-      .filter(item => String(item.name).toLowerCase() === "(not set)")
-      .reduce((sum, item) => sum + item.sessions, 0);
-    const sourceAttributedSessions = sourceSessionsReported - sourceUnassignedSessions;
+    const sourceReconciliation = reconcileSourceSessions(sourceRows, ga.sessions);
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
@@ -284,10 +294,7 @@ module.exports = async function handler(req, res) {
         daily: completeDaily,
         daysWithData: sparseDaily.length,
         daysInPeriod: completeDaily.length,
-        sourceSessionsReported,
-        sourceAttributedSessions,
-        sourceUnassignedSessions,
-        sourceSessionDelta: sourceSessionsReported - ga.sessions,
+        ...sourceReconciliation,
         sources: sourceRows,
         campaigns: (() => {
           const grouped = new Map();
@@ -357,8 +364,9 @@ module.exports = async function handler(req, res) {
         ga4ActiveUsers: ga.activeUsers,
         ga4Pageviews: ga.pageviews,
         goatcounterEventVisitors: goatEventVisitors,
-        ga4SourceSessionsReported: sourceSessionsReported,
-        ga4SourceSessionDelta: sourceSessionsReported - ga.sessions,
+        ga4SourceSessionsReported: sourceReconciliation.sourceSessionsReported,
+        ga4SourceSessionDelta: sourceReconciliation.sourceSessionDelta,
+        ga4SourceAttributedSessionDelta: sourceReconciliation.sourceAttributedSessionDelta,
         ga4DaysWithData: sparseDaily.length,
         ga4DaysInPeriod: completeDaily.length
       }
@@ -375,3 +383,4 @@ module.exports = async function handler(req, res) {
     return res.status(502).json({ error: "Falha ao obter dados. Verificar as integrações no servidor." });
   }
 };
+module.exports.reconcileSourceSessions = reconcileSourceSessions;
