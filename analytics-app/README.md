@@ -43,7 +43,7 @@ Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4,
 - **GoatCounter — registos totais:** contagem de registos/hits agregados devolvida pela API; não deve ser interpretada como pessoas ou visitantes únicos.
 - **Registos de páginas e registos de eventos:** apresentados separadamente para evitar misturar visualizações com ações instrumentadas.
 - **GA4 — utilizadores ativos, sessões, visualizações e eventos:** métricas distintas; não somar nem comparar como se tivessem a mesma definição.
-- **Qualidade dos dados:** o painel assinala quando a soma das sessões por origem diverge do total de sessões GA4 e quando o relatório diário não devolve linhas para todos os dias do período. Dias sem linhas são mostrados a zero, sem presumir automaticamente falha de recolha.
+- **Qualidade dos dados:** o painel assinala quando a soma das linhas por origem diverge do total de sessões GA4 e identifica separadamente a linha `(not set)`. Os dias sem linhas no relatório diário são representados como dados ausentes (não como zero) e omitidos da curva de tendência.
 - **Campanhas:** a discriminação por origem/campanha é apresentada como devolvida pelas plataformas; diferenças de agregação devem ser investigadas e não corrigidas por estimativas.
 
 ## Testes antes de considerar concluído
@@ -56,3 +56,9 @@ Devolve métricas agregadas, páginas, eventos, origens, campanhas, cidades GA4,
 6. Confirmar que o deployment não fica acessível sem autenticação.
 
 O ficheiro \`worker.js\` é legado da primeira arquitetura e não é utilizado pela implementação Vercel.
+
+
+### Investigação de cobertura (6 de dezembro de 2026)
+
+- Consulta independente ao GA4 via Supermetrics para 7 nov.–6 dez. devolveu dados diários apenas em 5 e 6 de dezembro: 31 e 16 sessões, respetivamente. A mesma consulta diária de eventos devolveu linhas apenas nessas duas datas. Isto confirma que a ausência de linhas não foi introduzida pelo preenchimento do dashboard; não determina, por si só, se a medição começou nessa data ou se existiu uma interrupção anterior.
+- Na discriminação por `sessionSource`, o GA4 devolveu 53 sessões em linhas: 47 com origem identificada e 6 em `(not set)`. O total sem dimensão é 47. A aplicação conserva esta informação separada e não trata a linha `(not set)` como um canal conhecido nem força os valores a coincidir.
