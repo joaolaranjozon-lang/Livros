@@ -164,7 +164,8 @@ module.exports = async function handler(req, res) {
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
-      gaReport(token, ["sessionSource", "sessionCampaignName"], ["sessions"], start, today),
+      // Landing page is included so campaign sessions can be attributed to the PT or DE book edition.
+      gaReport(token, ["sessionSource", "sessionCampaignName", "landingPagePlusQueryString"], ["sessions"], start, today),
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
@@ -177,7 +178,6 @@ module.exports = async function handler(req, res) {
       pageviews: Number(metrics[2]?.value || 0),
       eventCount: Number(metrics[3]?.value || 0)
     };
-    // GoatCounter's total is a visitor count, not a raw pageview count.
     const goatVisitors = Number(total.total || 0);
     const goatEventVisitors = Number(total.total_events || 0);
     const hitRows = hits.hits || hits.stats || [];
@@ -233,7 +233,7 @@ module.exports = async function handler(req, res) {
         ...ga,
         daily: completeDaily,
         sources: rows(sources, ["name"], ["sessions"]),
-        campaigns: rows(gaCampaigns, ["source", "name"], ["sessions"]),
+        campaigns: rows(gaCampaigns, ["source", "name", "landingPage"], ["sessions"]),
         countries: countryTotals,
         locations,
         realtime: rows(live, ["page", "country"], ["activeUsers"])
@@ -245,11 +245,10 @@ module.exports = async function handler(req, res) {
         ga4Pageviews: ga.pageviews
       }
     };
-    // Aggregate-only diagnostics: confirms both integrations returned data without logging visitor details.
     console.info("Analytics data loaded:", JSON.stringify({
       range,
       goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pages: pageRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
-      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length }
+      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length, campaignRows: gaCampaigns.rows?.length || 0 }
     }));
     dashboardCache.set(range, { at: Date.now(), payload });
     return res.status(200).json(payload);
