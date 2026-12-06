@@ -164,7 +164,7 @@ module.exports = async function handler(req, res) {
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
-      gaReport(token, ["sessionCampaignName"], ["sessions"], start, today),
+      gaReport(token, ["sessionSource", "sessionCampaignName"], ["sessions"], start, today),
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
@@ -233,7 +233,7 @@ module.exports = async function handler(req, res) {
         ...ga,
         daily: completeDaily,
         sources: rows(sources, ["name"], ["sessions"]),
-        campaigns: rows(gaCampaigns, ["name"], ["sessions"]),
+        campaigns: rows(gaCampaigns, ["source", "name"], ["sessions"]),
         countries: countryTotals,
         locations,
         realtime: rows(live, ["page", "country"], ["activeUsers"])
