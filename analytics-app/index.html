@@ -174,7 +174,7 @@ function renderCampaignGroups(target, rows){
   return '<div style="padding:13px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
    '<div class="campaign-kpis"><span>Campanha: <strong>'+esc(title)+'</strong></span></div>'+
    (detailRows?'<details class="campaign-details"><summary>Detalhes de atribuição</summary><div class="campaign-detail-grid">'+detailRows+(legacyLandingEvents?'<p class="campaign-detail-note">O evento legado pertence ao registo anterior. Não o somamos ao evento atual, pois podem representar a mesma entrada.</p>':'')+'</div></details>':'')+
-   bookActions(item,"PT")+bookActions(item,"DE")+('<p class="campaign-detail-note">GA4 apresenta eventos; GoatCounter apresenta visitantes associados a cada evento. São métricas separadas e não devem ser somadas.</p>')+
+   bookActions(item,"PT")+bookActions(item,"DE")+('<p class="campaign-detail-note">GA4 apresenta eventos; GoatCounter apresenta visitantes associados a cada evento. São métricas separadas e não devem ser somadas. Nota: o evento PDF do GA4 é enviado no clique da página do autor e novamente na página de redirecionamento; o total pode incluir as duas etapas da mesma abertura.</p>')+
    (unknownPdf?'<div class="barrow" style="grid-template-columns:minmax(150px,1fr) 1.5fr 42px;margin:5px 0 5px 10px"><span>PDF (idioma não identificado)</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,unknownPdf/max*100)+'%"></div></div><span class="barval">'+fmt(unknownPdf)+'</span></div>':'')+'</div>';
  }
  const sections=groups.map(group=>{
