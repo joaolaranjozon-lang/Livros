@@ -160,12 +160,13 @@ module.exports = async function handler(req, res) {
     const countries = await goat("/stats/locations", gcParams);
 
     const token = await googleToken();
-    const [totals, daily, sources, gaCampaigns, cities, live] = await Promise.all([
+    const [totals, daily, sources, gaCampaigns, countriesGa, cityCountry, live] = await Promise.all([
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
       gaReport(token, ["sessionCampaignName"], ["sessions"], start, today),
-      gaReport(token, ["city"], ["activeUsers", "sessions"], start, today),
+      gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
+      gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
     ]);
 
@@ -199,6 +200,18 @@ module.exports = async function handler(req, res) {
       completeDaily.push(dailyByDate.get(day) || { date: day, sessions: 0, activeUsers: 0, pageviews: 0 });
     }
 
+    const countryTotals = rows(countriesGa, ["name"], ["users", "sessions"]);
+    const cityRows = rows(cityCountry, ["country", "city"], ["users", "sessions"]);
+    const locations = countryTotals.map(country => ({
+      country: country.name || "País não identificado",
+      users: country.users,
+      sessions: country.sessions,
+      cities: cityRows
+        .filter(city => city.country === country.name)
+        .map(city => ({ name: city.city || "Cidade não identificada", users: city.users, sessions: city.sessions }))
+        .sort((a, b) => b.users - a.users)
+    })).sort((a, b) => b.users - a.users);
+
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
@@ -221,7 +234,8 @@ module.exports = async function handler(req, res) {
         daily: completeDaily,
         sources: rows(sources, ["name"], ["sessions"]),
         campaigns: rows(gaCampaigns, ["name"], ["sessions"]),
-        cities: rows(cities, ["name"], ["users", "sessions"]),
+        countries: countryTotals,
+        locations,
         realtime: rows(live, ["page", "country"], ["activeUsers"])
       },
       reconciliation: {
