@@ -47,18 +47,6 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 </main>
 <footer>Diamantino Analytics · Dados privados · Fuso horário Europe/Berlin · As métricas das duas plataformas têm definições diferentes e não devem ser somadas.</footer>
 <script>
-/*
- API contract (Cloudflare Worker, protected by Cloudflare Access):
- GET /api/dashboard?range=7d|30d|90d
- JSON:
- {
-   generated_at:"ISO-8601", period:{start:"YYYY-MM-DD",end:"YYYY-MM-DD"},
-   goatcounter:{pageviews:0,events:0,total:0,pages:[{path,count}],sources:[{name,count}],campaigns:[{name,count}],countries:[{name,count}]},
-   ga4:{sessions:0,activeUsers:0,pageviews:0,eventCount:0,daily:[{date,pageviews,sessions,activeUsers}],sources:[{name,sessions}],campaigns:[{name,sessions}],cities:[{name,users,sessions}],realtime:[{page,country,activeUsers}]},
-   reconciliation:{pageviews:{goatcounter:0,ga4:0,difference:0},events:{goatcounter:0,ga4:0,difference:0}}
- }
-*/
-const API_BASE = document.querySelector('meta[name="analytics-api"]')?.content?.trim() || "";
 const fmt = n => Number(n||0).toLocaleString("pt-PT");
 const el = id => document.getElementById(id);
 function listBars(target, rows, valueKey="count", nameKey="name"){
@@ -95,10 +83,9 @@ function render(d){
 async function load(){
  const b=el("refresh");b.disabled=true;b.textContent="A atualizar…";
  try{
-  if(!API_BASE)throw new Error("Falta configurar o endereço da API privada no meta analytics-api.");
-  const url=new URL("/api/dashboard",API_BASE);url.searchParams.set("range",el("range").value);
-  const res=await fetch(url,{credentials:"include",headers:{Accept:"application/json"}});
-  if(res.status===401||res.status===403)throw new Error("A autenticação Cloudflare Access é necessária ou expirou.");
+  const url=new URL("/api/dashboard",window.location.origin);url.searchParams.set("range",el("range").value);
+  const res=await fetch(url,{credentials:"same-origin",headers:{Accept:"application/json"}});
+  if(res.status===401||res.status===403)throw new Error("A proteção de acesso da Vercel não autorizou o pedido. Confirma que iniciaste sessão.");
   if(!res.ok)throw new Error("A API respondeu com o estado "+res.status+".");
   const data=await res.json();render(data);setStatus(true,"Ligação segura ativa");
  }catch(err){
@@ -107,6 +94,6 @@ async function load(){
  }finally{b.disabled=false;b.textContent="Atualizar dados"}
 }
 el("refresh").addEventListener("click",load);el("range").addEventListener("change",load);
-if(API_BASE)load();else setStatus(false,"API por configurar");
+load();
 </script>
 </body></html>
