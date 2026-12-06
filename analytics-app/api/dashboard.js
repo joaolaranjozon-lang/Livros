@@ -176,9 +176,9 @@ module.exports = async function handler(req, res) {
       pageviews: Number(metrics[2]?.value || 0),
       eventCount: Number(metrics[3]?.value || 0)
     };
-    const goatTotal = Number(total.total || 0);
-    const goatEvents = Number(total.total_events || 0);
-    const goatViews = goatTotal - goatEvents;
+    // GoatCounter's total is a visitor count, not a raw pageview count.
+    const goatVisitors = Number(total.total || 0);
+    const goatEventVisitors = Number(total.total_events || 0);
     const hitRows = hits.hits || hits.stats || [];
     const pageRows = hitRows.filter(x => x.event !== true).map(x => ({
       name: x.path || x.name || "(sem página)", count: Number(x.count || 0)
@@ -187,11 +187,23 @@ module.exports = async function handler(req, res) {
       name: x.path || x.name || "(evento sem nome)", count: Number(x.count || 0)
     }));
 
+    const sparseDaily = rows(daily, ["date"], ["sessions", "activeUsers", "screenPageViews"]);
+    const dailyByDate = new Map(sparseDaily.map(x => {
+      const date = String(x.date).length === 8
+        ? String(x.date).slice(0,4) + "-" + String(x.date).slice(4,6) + "-" + String(x.date).slice(6,8)
+        : String(x.date);
+      return [date, { date, sessions: x.sessions, activeUsers: x.activeUsers, pageviews: x.screenPageViews }];
+    }));
+    const completeDaily = [];
+    for (let day = start; day <= today; day = shiftDate(day, 1)) {
+      completeDaily.push(dailyByDate.get(day) || { date: day, sessions: 0, activeUsers: 0, pageviews: 0 });
+    }
+
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
       goatcounter: {
-        pageviews: goatViews, events: goatEvents, total: goatTotal,
+        visitors: goatVisitors, eventVisitors: goatEventVisitors, total: goatVisitors,
         pages: pageRows,
         sources: (refs.stats || []).map(x => ({
           name: x.name || x.id || "Desconhecido", count: Number(x.count || 0)
@@ -206,23 +218,24 @@ module.exports = async function handler(req, res) {
       },
       ga4: {
         ...ga,
-        daily: rows(daily, ["date"], ["sessions", "activeUsers", "screenPageViews"])
-          .map(x => ({ date: x.date, sessions: x.sessions, activeUsers: x.activeUsers, pageviews: x.screenPageViews })),
+        daily: completeDaily,
         sources: rows(sources, ["name"], ["sessions"]),
         campaigns: rows(gaCampaigns, ["name"], ["sessions"]),
         cities: rows(cities, ["name"], ["users", "sessions"]),
         realtime: rows(live, ["page", "country"], ["activeUsers"])
       },
       reconciliation: {
-        pageviews: { goatcounter: goatViews, ga4: ga.pageviews, difference: ga.pageviews - goatViews },
-        events: { goatcounter: goatEvents, ga4: ga.eventCount }
+        note: "As métricas das plataformas têm definições diferentes e não são diretamente comparáveis.",
+        goatcounterVisitors: goatVisitors,
+        ga4ActiveUsers: ga.activeUsers,
+        ga4Pageviews: ga.pageviews
       }
     };
     // Aggregate-only diagnostics: confirms both integrations returned data without logging visitor details.
     console.info("Analytics data loaded:", JSON.stringify({
       range,
-      goatcounter: { pageviews: goatViews, events: goatEvents, pages: pageRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
-      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, dailyRows: daily.rows?.length || 0 }
+      goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pages: pageRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
+      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length }
     }));
     dashboardCache.set(range, { at: Date.now(), payload });
     return res.status(200).json(payload);
