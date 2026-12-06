@@ -64,6 +64,33 @@ async function goat(path, params) {
   if (!response.ok) throw new Error("GoatCounter API status " + response.status);
   return response.json();
 }
+async function goatHits(params) {
+  const allHits = [];
+  const excluded = new Set();
+  for (let page = 0; page < 100; page++) {
+    const query = { ...params, limit: 100 };
+    if (excluded.size) query.exclude_paths = Array.from(excluded).join(",");
+    const result = await goat("/stats/hits", query);
+    const hits = result.hits || [];
+    allHits.push(...hits);
+    if (!result.more) return { ...result, hits: allHits, more: false };
+    let added = 0;
+    for (const hit of hits) {
+      if (hit.path_id !== undefined && hit.path_id !== null) {
+        const id = String(hit.path_id);
+        if (!excluded.has(id)) {
+          excluded.add(id);
+          added++;
+        }
+      }
+    }
+    if (!added) {
+      throw new Error("GoatCounter pagination stopped before all hit paths were retrieved.");
+    }
+    await delay(700);
+  }
+  throw new Error("GoatCounter hit pagination exceeded the safety limit.");
+}
 function b64url(value) {
   return Buffer.from(value).toString("base64url");
 }
@@ -151,7 +178,7 @@ module.exports = async function handler(req, res) {
     // GoatCounter may throttle bursts. Fetch sequentially and reuse the result briefly.
     const total = await goat("/stats/total", gcParams);
     await delay(700);
-    const hits = await goat("/stats/hits", { ...gcParams, limit: 100 });
+    const hits = await goatHits(gcParams);
     await delay(700);
     const refs = await goat("/stats/toprefs", gcParams);
     await delay(700);
