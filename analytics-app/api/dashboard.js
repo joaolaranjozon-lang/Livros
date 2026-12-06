@@ -215,9 +215,15 @@ module.exports = async function handler(req, res) {
       },
       reconciliation: {
         pageviews: { goatcounter: goatViews, ga4: ga.pageviews, difference: ga.pageviews - goatViews },
-        events: { goatcounter: goatEvents, ga4: ga.eventCount, difference: ga.eventCount - goatEvents }
+        events: { goatcounter: goatEvents, ga4: ga.eventCount }
       }
     };
+    // Aggregate-only diagnostics: confirms both integrations returned data without logging visitor details.
+    console.info("Analytics data loaded:", JSON.stringify({
+      range,
+      goatcounter: { pageviews: goatViews, events: goatEvents, pages: pageRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
+      ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, dailyRows: daily.rows?.length || 0 }
+    }));
     dashboardCache.set(range, { at: Date.now(), payload });
     return res.status(200).json(payload);
   } catch (error) {
