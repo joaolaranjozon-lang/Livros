@@ -341,9 +341,8 @@ module.exports = async function handler(req, res) {
             else if (event.eventName === "book_click_pdf_de") addCampaignClick(group.clicks, "ga4", "pdfDE", event.eventCount);
           }
 
-          // GoatCounter records the reading-button clicks as event paths that
-          // already contain source, campaign, edition and action. Use these as
-          // a fallback when GA4 has not attributed the custom event to a session.
+          // GoatCounter records visitor counts for its own event paths. Keep these
+          // values separate from GA4 event counts because the units differ.
           for (const event of eventRows) {
             const match = String(event.name || "").match(/^campanha-(whatsapp|instagram|facebook|google)-(.+)-livro-(pt|de)-(online|pdf)$/i);
             if (!match) continue;
