@@ -209,8 +209,8 @@ function render(d){
  ]);
  const configuredEvents=(g.eventRows||[]).map(x=>({...x,name:cleanEventLabel(x.name)}));
  groupedBars(el("eventRows"),configuredEvents,[
-  {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura/i.test(x.name)},
-  {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura/i.test(x.name)}
+  {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura|pré-visualização|idioma selecionado/i.test(x.name)},
+  {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura|pré-visualização|idioma selecionado/i.test(x.name)}
  ]);
  renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
