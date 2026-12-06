@@ -59,7 +59,7 @@ function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 function cleanPageLabel(value){
  const raw=String(value??"").trim();
  const parts=raw.split("?");
- const path=parts[0].replace(/^\\/+|\\/+$/g,"");
+ const path=parts[0].replace(/^\/+|\/+$/g,"");
  if(!path)return "Início";
  const slug=path.split("/").pop().replace(/\\.[a-z0-9]+$/i,"").toLowerCase();
  const query=new URLSearchParams(parts.slice(1).join("?"));
@@ -194,7 +194,7 @@ function render(d){
  }
  // Preview completion is a custom event, not a pageview. Show only completed previews here.
  const previewCompletions=(g.eventRows||[]).flatMap(x=>{
-  const event=String(x.name||"").split(/[?#]/)[0].replace(/^\\/+|\\/+$/g,"").toLowerCase().replace(/_/g,"-");
+  const event=String(x.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
   if(event==="previsualizacao-pt-fim")return [{name:"Visualização – Português",count:Number(x.count||0)}];
   if(event==="previsualizacao-de-fim")return [{name:"Visualização – Alemão",count:Number(x.count||0)}];
   return [];
