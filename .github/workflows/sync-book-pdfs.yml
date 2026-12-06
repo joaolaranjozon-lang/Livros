@@ -24,11 +24,31 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p pdfs
-          curl -L --fail --retry 3 "https://drive.usercontent.google.com/download?id=1w9cFl6bgtxJ75QzAEqfnYQEbdwlSobtH&export=download&confirm=t" -o pdfs/ainda-nao-terminei-de-ser.pdf
-          curl -L --fail --retry 3 "https://drive.google.com/uc?export=download&id=1RdrbANPitSfNT18GNwchwRhz69o3r58A&export=download&confirm=t" -o pdfs/ich-bin-noch-nicht-fertig-geworden.pdf
-          for file in pdfs/*.pdf; do
-            test "$(head -c 4 "$file")" = "%PDF"
-          done
+          python - <<'PY'
+          import pathlib
+          import requests
+
+          editions = {
+              "1w9cFl6bgtxJ75QzAEqfnYQEbdwlSobtH": "pdfs/ainda-nao-terminei-de-ser.pdf",
+              "1RdrbANPitSfNT18GNwchwRhz69o3r58A": "pdfs/ich-bin-noch-nicht-fertig-geworden.pdf",
+          }
+
+          session = requests.Session()
+          for file_id, destination in editions.items():
+              url = "https://drive.google.com/uc"
+              response = session.get(url, params={"export": "download", "id": file_id}, timeout=60)
+              token = next((value for key, value in session.cookies.items() if key.startswith("download_warning")), None)
+              if token:
+                  response = session.get(url, params={"export": "download", "confirm": token, "id": file_id}, timeout=60)
+              response.raise_for_status()
+              if not response.content.startswith(b"%PDF"):
+                  print("Google Drive did not return a PDF for", destination)
+                  print("HTTP:", response.status_code, "Content-Type:", response.headers.get("content-type"))
+                  print(response.text[:1200])
+                  raise SystemExit(1)
+              pathlib.Path(destination).write_bytes(response.content)
+              print("Downloaded", destination, len(response.content), "bytes")
+          PY
 
       - name: Publish PDFs to GitHub Pages
         shell: bash
