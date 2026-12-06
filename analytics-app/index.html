@@ -25,8 +25,9 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <main>
 <div class="toolbar"><div><div class="eyebrow">Visão geral</div><div class="sub" id="periodLabel">Últimos 30 dias · Europe/Berlin</div></div><div class="actions"><select id="range" aria-label="Período"><option value="7d">Últimos 7 dias</option><option value="30d" selected>Últimos 30 dias</option><option value="90d">Últimos 90 dias</option></select><button class="primary" id="refresh">Atualizar dados</button></div></div>
 <nav class="tabbar" aria-label="Separadores do painel">
-<button type="button" class="primary" data-tab="mainTabView" aria-selected="true">Visão geral</button>
-<button type="button" data-tab="otherEventsTabView" aria-selected="false">Outros eventos</button>
+<button type="button" class="primary" data-tab="mainTabView" aria-selected="true">Versão geral</button>
+<button type="button" data-tab="campaignsTabView" aria-selected="false">Campanhas</button>
+<button type="button" data-tab="locationsTabView" aria-selected="false">Localização</button>
 </nav>
 <div id="mainTabView" class="tabview">
 <section class="grid" aria-label="Indicadores principais">
@@ -37,10 +38,10 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 </section>
 <section class="section three">
 <div class="card"><h2>Visitantes por página</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
-<div class="card"><h2>Campanhas</h2><div id="campaigns" class="empty">Sem dados carregados.</div></div>
+
 </section>
 <section class="section two">
-<div class="card"><h2>Localização</h2><div id="locations" class="empty">Sem dados carregados.</div></div>
+
 <div class="card"><h2>Atividade em tempo real</h2><div id="realtime" class="empty">Sem dados carregados.</div></div>
 </section>
 <section class="section two">
@@ -51,9 +52,17 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <div class="card"><h2>Origens de tráfego</h2><div id="sources" class="empty">Sem dados carregados.</div></div>
 </section>
 <div class="notice" id="notice"><strong>Ligação ainda não configurada.</strong> O painel está preparado para receber os dados através da API privada. Nenhuma chave de GoatCounter ou Google é guardada neste navegador.</div>
-<div id="otherEventsTabView" class="tabview" hidden>
+<div id="campaignsTabView" class="tabview" hidden>
+<section class="section">
+<div class="card"><h2>Campanhas</h2><div id="campaigns" class="empty">Sem dados carregados.</div></div>
+</section>
 <section class="section">
 <div class="card"><h2>Outros eventos</h2><div id="otherEventRows" class="empty">Sem dados carregados.</div></div>
+</section>
+</div>
+<div id="locationsTabView" class="tabview" hidden>
+<section class="section">
+<div class="card"><h2>Localização</h2><div id="locations" class="empty">Sem dados carregados.</div></div>
 </section>
 </div>
 </main>
