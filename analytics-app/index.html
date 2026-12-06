@@ -195,7 +195,17 @@ function render(d){
  el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
- const pageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)})).filter(x=>!/^Visualização – /.test(x.name));
+ const allPageRows=(g.pages||[]).map(x=>({...x,name:cleanPageLabel(x.name)}));
+ const pageRows=allPageRows.filter(x=>!/^Visualização – /.test(x.name));
+ // Preview page views are page hits; completion is a separate custom event.
+ const previewViews=[
+  {name:"Visualização – Português",count:0},
+  {name:"Visualização – Alemão",count:0}
+ ];
+ for(const row of allPageRows){
+  const target=previewViews.find(x=>x.name===row.name);
+  if(target)target.count+=Number(row.count||0);
+ }
  // PDF opens are recorded by GoatCounter as custom events, not page paths.
  // Merge those event totals into the same "Aberturas do livro" section.
  const pdfOpens=(g.eventRows||[]).flatMap(x=>{
@@ -209,21 +219,20 @@ function render(d){
   if(existing)existing.count+=pdf.count;
   else pageRows.push(pdf);
  }
- // Preview completion is a custom event, not a pageview. Show only completed previews here.
- const previewCompletions=[{name:"Visualização – Português",count:0},{name:"Visualização – Alemão",count:0},...(g.eventRows||[]).flatMap(x=>{
-  const event=String(x.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
-  if(event==="previsualizacao-pt-fim")return [{name:"Visualização – Português",count:Number(x.count||0)}];
-  if(event==="previsualizacao-de-fim")return [{name:"Visualização – Alemão",count:Number(x.count||0)}];
-  return [];
- })];
- for(const preview of previewCompletions){
-  const existing=pageRows.find(x=>x.name===preview.name);
-  if(existing)existing.count+=preview.count;
-  else pageRows.push(preview);
+ // Completion events are distinct from opening/viewing the preview page.
+ const previewCompletions=[
+  {name:"Conclusão da pré-visualização – Português",count:0},
+  {name:"Conclusão da pré-visualização – Alemão",count:0}
+ ];
+ for(const row of (g.eventRows||[])){
+  const event=String(row.name||"").split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").toLowerCase().replace(/_/g,"-");
+  if(event==="previsualizacao-pt-fim")previewCompletions[0].count+=Number(row.count||0);
+  if(event==="previsualizacao-de-fim")previewCompletions[1].count+=Number(row.count||0);
  }
- groupedBars(el("pages"),pageRows,[
+ groupedBars(el("pages"),[...pageRows,...previewViews,...previewCompletions],[
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/i.test(x.name)}
+  {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/i.test(x.name)},
+  {title:"Conclusão da pré-visualização",match:x=>/^Conclusão da pré-visualização – (Português|Alemão)$/i.test(x.name)}
  ]);
  const eventTotals=new Map();
  for(const item of (g.eventRows||[])){
@@ -241,8 +250,12 @@ function render(d){
   {title:"Escolha do idioma",match:x=>/^Escolha do idioma - /.test(x.name)},
   {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)}
  ]);
+ const previewCompletionNames=[
+  "Conclusão da pré-visualização - Português",
+  "Conclusão da pré-visualização - Alemão"
+ ];
  const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
-  .filter(item=>!configuredNames.includes(item.name))
+  .filter(item=>!configuredNames.includes(item.name)&&!previewCompletionNames.includes(item.name))
   .sort((a,b)=>b.count-a.count);
  groupedBars(el("otherEventRows"),otherEvents, [
   {title:"Outros eventos",match:()=>true}
