@@ -28,8 +28,6 @@ jobs:
           node-version: '22'
       - name: Validate Vercel API JavaScript syntax
         run: node --check analytics-app/api/dashboard.js
-      - name: Validate legacy Worker JavaScript syntax
-        run: node --check analytics-app/worker.js
       - name: Check that secrets are not embedded in frontend
         shell: bash
         run: |
