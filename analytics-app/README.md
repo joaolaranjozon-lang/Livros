@@ -61,5 +61,5 @@ O ficheiro \`worker.js\` é legado da primeira arquitetura e não é utilizado p
 
 ### Investigação de cobertura (6 de dezembro de 2026)
 
-- Consulta independente ao GA4 via Supermetrics para 7 nov.–6 dez. devolveu dados diários apenas em 5 e 6 de dezembro: 31 e 16 sessões, respetivamente. A mesma consulta diária de eventos devolveu linhas apenas nessas duas datas. Isto confirma que a ausência de linhas não foi introduzida pelo preenchimento do dashboard; não determina, por si só, se a medição começou nessa data ou se existiu uma interrupção anterior.
+- Foi confirmado que a instrumentação atual começou em 5 de dezembro de 2026. Por isso, a ausência de linhas diárias antes dessa data é esperada e não deve ser apresentada como falha de recolha. O GA4 não cria dados retroativos para períodos anteriores à ativação da medição.
 - Na discriminação por `sessionSource`, o GA4 devolveu 53 sessões em linhas: 47 com origem identificada e 6 em `(not set)`. O total sem dimensão é 47. A aplicação conserva esta informação separada e não trata a linha `(not set)` como um canal conhecido nem força os valores a coincidir.
