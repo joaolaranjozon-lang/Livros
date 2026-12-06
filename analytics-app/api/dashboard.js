@@ -371,6 +371,14 @@ module.exports = async function handler(req, res) {
         ga4DaysInPeriod: completeDaily.length
       }
     };
+    const ga4EventAudit = rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount"])
+      .filter(item => /book|campaign|reading|preview|pdf|online|visualiza|leitura/i.test(String(item.eventName || "")))
+      .reduce((acc, item) => {
+        const name = String(item.eventName || "(not set)");
+        acc[name] = (acc[name] || 0) + Number(item.eventCount || 0);
+        return acc;
+      }, {});
+    console.info("GA4 tracked reading events:", JSON.stringify(ga4EventAudit));
     console.info("Analytics data loaded:", JSON.stringify({
       range,
       goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pagePaths: pageRows.length, eventPaths: eventRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
