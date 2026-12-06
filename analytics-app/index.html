@@ -105,9 +105,18 @@ function renderCampaignGroups(target, rows){
  }
  function campaignCard(item){
   const title=item.name&&item.name!=="(not set)"?item.name:"Sem campanha identificada";
-  const landing=(item.landingPages||[]).filter(Boolean);
+  const landing=[...new Set((item.landingPages||[]).filter(Boolean).map(value=>{
+   const path=String(value).split(/[?#]/)[0];
+   const slug=path.split("/").filter(Boolean).pop()||"";
+   if(!slug)return "Página do autor";
+   if(slug==="ler-pt.html")return "Leitura online - PT";
+   if(slug==="lesen-de.html")return "Leitura online - DE";
+   if(slug==="livro.html")return "Leitura online";
+   if(slug==="livro-preview.html")return "Pré-visualização";
+   return slug.replace(/[-_]+/g," ").replace(/\\b\\w/g,c=>c.toUpperCase());
+  }))];
   return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
-   (landing.length?'<div class="hint" style="margin-top:3px">Destino: '+esc(landing.join(", "))+'</div>':'')+
+   (landing.length?'<div class="hint" style="margin-top:3px">Páginas de entrada: '+esc(landing.join(", "))+'</div>':'')+
    bookActions(item,"PT")+bookActions(item,"DE")+'</div>';
  }
  const sections=groups.map(group=>{
