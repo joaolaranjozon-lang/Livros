@@ -159,8 +159,11 @@ function cleanEventLabel(value){
  const slug=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").replace(/\.[a-z0-9]+$/i,"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[_/\s]+/g,"-").replace(/[^a-z0-9-]+/g,"-").replace(/-+/g,"-").replace(/^-|-$/g,"");
  const lang=/(^|-)de($|-)|deutsch|german/.test(slug)?"DE":/(^|-)pt($|-)|portugues|portuguese/.test(slug)?"PT":"";
  const suffix=lang?" - "+lang:"";
+ if(/^previsualizacao-(pt|de)-fim$/.test(slug))return "Conclusão da visualização - "+(lang==="PT"?"Português":"Alemão");
+ if(/^livro-(pt|de)-online-fim$/.test(slug))return "Conclusão da leitura online - "+lang;
+ if(/^pdf-(pt|de)-fim$/.test(slug))return "Conclusão da leitura PDF - "+lang;
  if(/previsualizacao/.test(slug)){
-  if(/(fim|complete|conclu)/.test(slug))return "Conclusão da pré-visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
+  if(/(fim|complete|conclu)/.test(slug))return "Conclusão da visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
   if(/(idioma|language).*(selecion|select)|(selecion|select).*(idioma|language)/.test(slug))return "Escolha do idioma"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
   if(/(inicio|start)/.test(slug))return "Início da visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
  }
@@ -229,16 +232,20 @@ function render(d){
   {name:"Início da leitura - PT",count:eventTotals.get("Início da leitura - PT")||0},
   {name:"Início da leitura - DE",count:eventTotals.get("Início da leitura - DE")||0}
  ];
- const previewCompletions=[
-  {name:"Conclusão da pré-visualização – Português",count:eventTotals.get("Conclusão da pré-visualização - Português")||0},
-  {name:"Conclusão da pré-visualização – Alemão",count:eventTotals.get("Conclusão da pré-visualização - Alemão")||0}
+ const completionRows=[
+  {name:"Conclusão da visualização - Português",count:eventTotals.get("Conclusão da visualização - Português")||0},
+  {name:"Conclusão da visualização - Alemão",count:eventTotals.get("Conclusão da visualização - Alemão")||0},
+  {name:"Conclusão da leitura online - PT",count:eventTotals.get("Conclusão da leitura online - PT")||0},
+  {name:"Conclusão da leitura online - DE",count:eventTotals.get("Conclusão da leitura online - DE")||0},
+  {name:"Conclusão da leitura PDF - PT",count:eventTotals.get("Conclusão da leitura PDF - PT")||0},
+  {name:"Conclusão da leitura PDF - DE",count:eventTotals.get("Conclusão da leitura PDF - DE")||0}
  ];
- groupedBars(el("pages"),[...previewViews,...languageChoices,...readingStarts,...pageRows,...previewCompletions],[
+ groupedBars(el("pages"),[...previewViews,...languageChoices,...readingStarts,...pageRows,...completionRows],[
   {title:"Pré-visualização",match:x=>/^Visualização – (Português|Alemão)$/.test(x.name)},
   {title:"Escolha do idioma",match:x=>/^Escolha do idioma - (Português|Alemão)$/.test(x.name)},
   {title:"Início da leitura",match:x=>/^Início da leitura - (PT|DE)$/.test(x.name)},
   {title:"Aberturas do livro",match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
-  {title:"Conclusão da pré-visualização",match:x=>/^Conclusão da pré-visualização – (Português|Alemão)$/.test(x.name)}
+  {title:"Conclusão de Visualização e Leitura",match:x=>/^Conclusão (da visualização|da leitura online|da leitura PDF) - (Português|Alemão|PT|DE)$/.test(x.name)}
  ]);
  const configuredNames=[
   "Início da leitura - PT","Início da leitura - DE",
@@ -249,12 +256,13 @@ function render(d){
  groupedBars(el("eventRows"),configuredEvents,[
   {title:"Cliques nos PDFs",match:x=>/^Clique no PDF - /.test(x.name)}
  ]);
- const previewCompletionNames=[
-  "Conclusão da pré-visualização - Português",
-  "Conclusão da pré-visualização - Alemão"
- ];
- const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
-  .filter(item=>!configuredNames.includes(item.name)&&!previewCompletionNames.includes(item.name))
+ const completionNames=[
+   "Conclusão da visualização - Português","Conclusão da visualização - Alemão",
+   "Conclusão da leitura online - PT","Conclusão da leitura online - DE",
+   "Conclusão da leitura PDF - PT","Conclusão da leitura PDF - DE"
+  ];
+  const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
+  .filter(item=>!configuredNames.includes(item.name)&&!completionNames.includes(item.name))
   .sort((a,b)=>b.count-a.count);
  groupedBars(el("otherEventRows"),otherEvents, [
   {title:"Outros eventos",match:()=>true}
