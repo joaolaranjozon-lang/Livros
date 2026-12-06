@@ -244,8 +244,8 @@ function render(d){
   {name:"Escolha do idioma - Alemão",count:eventTotals.get("Escolha do idioma - Alemão")||0}
  ];
  const readingStarts=[
-  {name:"Início da leitura - PT",count:eventTotals.get("Início da leitura - PT")||0},
-  {name:"Início da leitura - DE",count:eventTotals.get("Início da leitura - DE")||0}
+  {name:"Início da visualização - Português",count:eventTotals.get("Início da visualização - Português")||0},
+  {name:"Início da visualização - Alemão",count:eventTotals.get("Início da visualização - Alemão")||0}
  ];
  const completionRows=[
   {name:"Conclusão da visualização - Português",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Português")||0},
@@ -270,7 +270,7 @@ function render(d){
   {title:"Alemão",titleOffset:true,match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
  const configuredNames=[
-  "Início da leitura - PT","Início da leitura - DE",
+  "Início da visualização - Português","Início da visualização - Alemão",
   "Escolha do idioma - Português","Escolha do idioma - Alemão"
  ];
  const completionNames=[
