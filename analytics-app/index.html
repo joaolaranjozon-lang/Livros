@@ -79,6 +79,25 @@ function groupedBars(target, rows, groups, valueKey="count"){
    items.map(x=>'<div class="barrow"><span title="'+esc(x.name)+'">'+esc(x.name)+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x[valueKey]||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x[valueKey])+'</span></div>').join("")+'</div>';
  }).join("")||'<div class="empty">Sem dados para este período.</div>';
 }
+function renderCampaignGroups(target, rows){
+ const groups=[
+  {title:"WhatsApp",match:s=>/whatsapp|wa\\.me|whatsapp\\.com/i.test(s)},
+  {title:"Instagram",match:s=>/instagram|instagr\\.am/i.test(s)},
+  {title:"Facebook",match:s=>/facebook|fb\\.com|fb\\.me/i.test(s)},
+  {title:"Google",match:s=>/google|g\\.co/i.test(s)}
+ ];
+ const data=rows||[];
+ const used=new Set();
+ const max=Math.max(1,...data.map(x=>Number(x.sessions||0)));
+ target.innerHTML=groups.map(group=>{
+  const items=data.filter(x=>group.match(String(x.source||""))).sort((a,b)=>Number(b.sessions||0)-Number(a.sessions||0));
+  items.forEach(x=>used.add(x));
+  const total=items.reduce((sum,x)=>sum+Number(x.sessions||0),0);
+  return '<div style="margin:5px 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0 2px;border-bottom:1px solid var(--line);font:500 14px Georgia,serif;color:var(--gold2)"><span>'+group.title+'</span><span class="hint">'+fmt(total)+' sessões</span></div>'+
+   (items.length?items.map(x=>'<div class="barrow"><span title="'+esc(x.name||"Sem campanha identificada")+'">'+esc(!x.name||x.name==="(not set)"?"Sem campanha identificada":x.name)+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x.sessions||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x.sessions)+'</span></div>').join(""):'<div class="hint" style="padding:8px 2px">Sem atividade neste período.</div>')+'</div>';
+ }).join("")+
+ (data.filter(x=>!used.has(x)).length?'<div style="margin-top:8px"><div style="font:500 14px Georgia,serif;color:var(--gold2);border-bottom:1px solid var(--line);padding:5px 0">Outras origens</div>'+data.filter(x=>!used.has(x)).map(x=>'<div class="barrow"><span>'+esc((x.source||"Origem desconhecida")+" · "+(x.name||"Sem campanha"))+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x.sessions||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x.sessions)+'</span></div>').join("")+'</div>':'');
+}
 function cleanEventLabel(value){
  const raw=String(value??"").trim();
  const slug=raw.split(/[?#]/)[0].replace(/^\/+|\/+$/g,"").replace(/\.[a-z0-9]+$/i,"").toLowerCase().replace(/_/g,"-");
@@ -122,7 +141,7 @@ function render(d){
   {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura/i.test(x.name)},
   {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura/i.test(x.name)}
  ]);
- listBars(el("campaigns"),a.campaigns||g.campaigns,"sessions");
+ renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
  const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
  const p=r.pageviews||{},e=r.events||{};
