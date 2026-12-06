@@ -25,18 +25,18 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <main>
 <div class="toolbar"><div><div class="eyebrow">Visão geral</div><div class="sub" id="periodLabel">Últimos 30 dias · Europe/Berlin</div></div><div class="actions"><select id="range" aria-label="Período"><option value="7d">Últimos 7 dias</option><option value="30d" selected>Últimos 30 dias</option><option value="90d">Últimos 90 dias</option></select><button class="primary" id="refresh">Atualizar dados</button></div></div>
 <section class="grid" aria-label="Indicadores principais">
-<div class="card"><div class="metric-label">Visualizações</div><div class="metric" id="pageviews">—</div><div class="hint">GoatCounter · pageviews</div></div>
+<div class="card"><div class="metric-label">Visualizações de página</div><div class="metric" id="pageviews">—</div><div class="hint">Google Analytics 4</div></div>
 <div class="card"><div class="metric-label">Sessões</div><div class="metric" id="sessions">—</div><div class="hint">Google Analytics 4</div></div>
 <div class="card"><div class="metric-label">Utilizadores ativos</div><div class="metric" id="users">—</div><div class="hint">Google Analytics 4</div></div>
-<div class="card"><div class="metric-label">Eventos</div><div class="metric" id="events">—</div><div class="hint">GoatCounter · eventos</div></div>
+<div class="card"><div class="metric-label">Visitantes registados</div><div class="metric" id="events">—</div><div class="hint">GoatCounter · inclui eventos</div></div>
 </section>
 <section class="section two">
 <div class="card"><h2>Evolução diária</h2><div id="trend" class="empty">À espera dos dados da API segura.</div><div class="legend"><span>Visualizações de página (GA4)</span></div></div>
-<div class="card"><h2>Reconciliação das plataformas</h2><div id="reconcile" class="empty">A comparação será apresentada quando os dois relatórios estiverem disponíveis.</div></div>
+<div class="card"><h2>Leitura conjunta das plataformas</h2><div id="reconcile" class="empty">As métricas serão apresentadas com as respetivas definições.</div></div>
 </section>
 <section class="section three">
 <div class="card"><h2>Origens de tráfego</h2><div id="sources" class="empty">Sem dados carregados.</div></div>
-<div class="card"><h2>Páginas e eventos</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
+<div class="card"><h2>Páginas mais consultadas</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
 <div class="card"><h2>Campanhas</h2><div id="campaigns" class="empty">Sem dados carregados.</div></div>
 </section>
 <section class="section two">
@@ -71,13 +71,13 @@ function table(target,rows,keys){
 function setStatus(ok,msg){el("statusDot").className="dot "+(ok?"ok":"bad");el("statusText").textContent=msg}
 function render(d){
  const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
- el("pageviews").textContent=fmt(g.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.events);
+ el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");listBars(el("pages"),g.pages);listBars(el("campaigns"),a.campaigns||g.campaigns,"sessions");
  listBars(el("locations"),a.cities?.length?a.cities:g.countries,a.cities?.length?"users":"count");
  const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
  const p=r.pageviews||{},e=r.events||{};
- el("reconcile").innerHTML='<table class="table"><thead><tr><th>Métrica</th><th>GoatCounter</th><th>GA4</th><th>Diferença</th></tr></thead><tbody><tr><td>Visualizações</td><td>'+fmt(p.goatcounter)+'</td><td>'+fmt(p.ga4)+'</td><td>'+fmt(p.difference)+'</td></tr><tr><td>Eventos registados</td><td>'+fmt(e.goatcounter)+'</td><td>'+fmt(e.ga4)+'</td><td>—</td></tr></tbody></table><p class="hint">As visualizações são comparadas como controlo. Os eventos não são comparados diretamente: o GA4 inclui eventos automáticos (como page_view e session_start), enquanto o GoatCounter conta os eventos configurados no site.</p>';
+ el("reconcile").innerHTML='<table class="table"><thead><tr><th>Indicador</th><th>Valor</th><th>Origem</th></tr></thead><tbody><tr><td>Visualizações de página</td><td>'+fmt(a.pageviews)+'</td><td>GA4</td></tr><tr><td>Sessões</td><td>'+fmt(a.sessions)+'</td><td>GA4</td></tr><tr><td>Utilizadores ativos</td><td>'+fmt(a.activeUsers)+'</td><td>GA4</td></tr><tr><td>Visitantes registados</td><td>'+fmt(g.visitors)+'</td><td>GoatCounter</td></tr><tr><td>Visitantes em eventos</td><td>'+fmt(g.eventVisitors)+'</td><td>GoatCounter</td></tr><tr><td>Eventos totais</td><td>'+fmt(a.eventCount)+'</td><td>GA4</td></tr></tbody></table><p class="hint">Não somar nem subtrair estes valores: cada plataforma define visitantes, sessões, visualizações e eventos de forma diferente.</p>';
  el("notice").className="notice success";el("notice").innerHTML='<strong>Dados atualizados.</strong> Última atualização: '+esc(d.generated_at||"não indicada")+'. Credenciais mantidas no servidor.';
 }
 async function load(){
