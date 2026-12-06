@@ -229,8 +229,7 @@ module.exports = async function handler(req, res) {
     const eventRows = hitRows.filter(x => x.event === true).map(x => ({
       name: x.path || x.name || "(evento sem nome)", count: Number(x.count || 0)
     }));
-    const goatPageHits = pageRows.reduce((sum, item) => sum + item.count, 0);
-    const goatEventHits = eventRows.reduce((sum, item) => sum + item.count, 0);
+    // GoatCounter's stats/hits count visitors per path/event, not raw pageview/event totals.
 
     const sparseDaily = rows(daily, ["date"], ["sessions", "activeUsers", "screenPageViews"]);
     const dailyByDate = new Map(sparseDaily.map(x => {
@@ -266,9 +265,8 @@ module.exports = async function handler(req, res) {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
       goatcounter: {
-        // GoatCounter's aggregate total is a count of recorded hits, not unique people.
+        // GoatCounter reports visitor counts, not raw pageview or event totals.
         visitors: goatVisitors, eventVisitors: goatEventVisitors, total: goatVisitors,
-        totalRecords: goatVisitors, pageHits: goatPageHits, eventHits: goatEventHits,
         pages: pageRows,
         sources: (refs.stats || []).map(x => ({
           name: x.name || x.id || "Desconhecido", count: Number(x.count || 0)
@@ -358,8 +356,7 @@ module.exports = async function handler(req, res) {
         goatcounterVisitors: goatVisitors,
         ga4ActiveUsers: ga.activeUsers,
         ga4Pageviews: ga.pageviews,
-        goatcounterPageHits: goatPageHits,
-        goatcounterEventHits: goatEventHits,
+        goatcounterEventVisitors: goatEventVisitors,
         ga4SourceSessionsReported: sourceSessionsReported,
         ga4SourceSessionDelta: sourceSessionsReported - ga.sessions,
         ga4DaysWithData: sparseDaily.length,
@@ -368,7 +365,7 @@ module.exports = async function handler(req, res) {
     };
     console.info("Analytics data loaded:", JSON.stringify({
       range,
-      goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pages: pageRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
+      goatcounter: { visitors: goatVisitors, eventVisitors: goatEventVisitors, pagePaths: pageRows.length, eventPaths: eventRows.length, sources: refs.stats?.length || 0, campaigns: campaigns.stats?.length || 0 },
       ga4: { sessions: ga.sessions, activeUsers: ga.activeUsers, pageviews: ga.pageviews, events: ga.eventCount, activeDays: sparseDaily.length, dailyRows: completeDaily.length, campaignRows: gaCampaigns.rows?.length || 0, campaignEventRows: campaignEvents.rows?.length || 0 }
     }));
     dashboardCache.set(range, { at: Date.now(), payload });
