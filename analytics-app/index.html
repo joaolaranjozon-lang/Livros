@@ -194,7 +194,7 @@ function render(d){
  }
  // Preview completion is a custom event, not a pageview. Show only completed previews here.
  const previewCompletions=(g.eventRows||[]).flatMap(x=>{
-  const event=String(x.name||"").toLowerCase().replace(/_/g,"-");
+  const event=String(x.name||"").split(/[?#]/)[0].replace(/^\\/+|\\/+$/g,"").toLowerCase().replace(/_/g,"-");
   if(event==="previsualizacao-pt-fim")return [{name:"Visualização – Português",count:Number(x.count||0)}];
   if(event==="previsualizacao-de-fim")return [{name:"Visualização – Alemão",count:Number(x.count||0)}];
   return [];
@@ -210,8 +210,8 @@ function render(d){
  ]);
  const configuredEvents=(g.eventRows||[]).map(x=>({...x,name:cleanEventLabel(x.name)}));
  groupedBars(el("eventRows"),configuredEvents,[
-  {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura|pré-visualização|idioma selecionado/i.test(x.name)},
-  {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura|pré-visualização|idioma selecionado/i.test(x.name)}
+  {title:"Eventos de leitura",match:x=>/leitura|pdf|online|início de leitura|início de visualização|pré-visualização|idioma selecionado/i.test(x.name)},
+  {title:"Outros eventos",match:x=>!/leitura|pdf|online|início de leitura|início de visualização|pré-visualização|idioma selecionado/i.test(x.name)}
  ]);
  renderCampaignGroups(el("campaigns"),a.campaigns||[]);
  renderLocations(el("locations"),a.locations||[]);
