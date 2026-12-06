@@ -293,7 +293,7 @@ function render(d){
  const rt=a.realtime||[];el("realtime").innerHTML=rt.length?rt.map(x=>'<div class="barrow"><span>'+esc(x.page||"Página")+' · '+esc(x.country||"")+'</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,Number(x.activeUsers||0)*10)+'%"></div></div><span class="barval">'+fmt(x.activeUsers)+'</span></div>').join(""):'<div class="empty">Sem utilizadores ativos nos últimos 30 minutos.</div>';
  const qualityNotes=[];
  const attributedSessions=Number(a.sourceAttributedSessions ?? (Number(a.sourceSessionsReported||0)-Number(a.sourceUnassignedSessions||0)));
- const attributedGap=attributedSessions-Number(a.sessions||0);
+ const attributedGap=Number(a.sourceAttributedSessionDelta ?? (attributedSessions-Number(a.sessions||0)));
  const unassigned=Number(a.sourceUnassignedSessions||0);
  if(attributedGap!==0){
   qualityNotes.push("As sessões com origem identificada somam "+fmt(attributedSessions)+", face a "+fmt(a.sessions)+" sessões no total GA4. A diferença é "+fmt(attributedGap)+". É necessária investigação da discriminação por origem.");
