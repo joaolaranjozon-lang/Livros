@@ -1,0 +1,210 @@
+const crypto = require("node:crypto");
+
+const TZ = "Europe/Berlin";
+const PROPERTY = process.env.GA4_PROPERTY_ID || "567522129";
+const SITE = (process.env.GOATCOUNTER_SITE || "diamantino").trim();
+
+function localDate(date = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit"
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(x => [x.type, x.value]));
+  return values.year + "-" + values.month + "-" + values.day;
+}
+function shiftDate(date, days) {
+  const d = new Date(date + "T12:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+function offsetAt(date, hour = 0) {
+  const d = new Date(date + "T" + String(hour).padStart(2, "0") + ":00:00Z");
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: TZ, timeZoneName: "longOffset"
+  }).formatToParts(d);
+  const raw = parts.find(x => x.type === "timeZoneName")?.value || "GMT+00:00";
+  const m = raw.match(/GMT([+-])(\d{2}):(\d{2})/);
+  if (!m) return 0;
+  return (m[1] === "-" ? -1 : 1) * (Number(m[2]) * 60 + Number(m[3]));
+}
+function localMidnightISO(date) {
+  const offset = offsetAt(date, 0);
+  const sign = offset < 0 ? "-" : "+";
+  const abs = Math.abs(offset);
+  return date + "T00:00:00" + sign +
+    String(Math.floor(abs / 60)).padStart(2, "0") + ":" +
+    String(abs % 60).padStart(2, "0");
+}
+function rows(data, dimensions, metrics) {
+  return (data.rows || []).map(row => ({
+    ...Object.fromEntries(dimensions.map((key, i) =>
+      [key, row.dimensionValues?.[i]?.value || ""])),
+    ...Object.fromEntries(metrics.map((key, i) =>
+      [key, Number(row.metricValues?.[i]?.value || 0)]))
+  }));
+}
+async function goat(path, params) {
+  const url = new URL("https://" + SITE + ".goatcounter.com/api/v0" + path);
+  for (const [key, value] of Object.entries(params || {})) {
+    url.searchParams.set(key, String(value));
+  }
+  const response = await fetch(url, {
+    headers: {
+      Authorization: "Bearer " + process.env.GOATCOUNTER_API_TOKEN,
+      Accept: "application/json"
+    }
+  });
+  if (!response.ok) throw new Error("GoatCounter API status " + response.status);
+  return response.json();
+}
+function b64url(value) {
+  return Buffer.from(value).toString("base64url");
+}
+async function googleToken() {
+  const info = JSON.parse(process.env.GA4_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now() / 1000);
+  const header = b64url(JSON.stringify({ alg: "RS256", typ: "JWT" }));
+  const payload = b64url(JSON.stringify({
+    iss: info.client_email,
+    scope: "https://www.googleapis.com/auth/analytics.readonly",
+    aud: info.token_uri || "https://oauth2.googleapis.com/token",
+    iat: now,
+    exp: now + 3600
+  }));
+  const unsigned = header + "." + payload;
+  const signer = crypto.createSign("RSA-SHA256");
+  signer.update(unsigned);
+  signer.end();
+  const assertion = unsigned + "." + signer.sign(info.private_key, "base64url");
+  const response = await fetch(info.token_uri || "https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion
+    })
+  });
+  if (!response.ok) throw new Error("Google authentication status " + response.status);
+  return (await response.json()).access_token;
+}
+async function gaReport(token, dimensions, metrics, start, end, realtime = false) {
+  const url = realtime
+    ? "https://analyticsdata.googleapis.com/v1beta/properties/" + PROPERTY + ":runRealtimeReport"
+    : "https://analyticsdata.googleapis.com/v1beta/properties/" + PROPERTY + ":runReport";
+  const body = realtime
+    ? { metrics: metrics.map(name => ({ name })), dimensions: dimensions.map(name => ({ name })),
+        minuteRanges: [{ startMinutesAgo: 29, endMinutesAgo: 0 }], limit: 100 }
+    : { dateRanges: [{ startDate: start, endDate: end }],
+        dimensions: dimensions.map(name => ({ name })),
+        metrics: metrics.map(name => ({ name })), limit: 1000 };
+  const response = await fetch(url, {
+    method: "POST",
+    headers: { Authorization: "Bearer " + token, "Content-Type": "application/json" },
+    body: JSON.stringify(body)
+  });
+  if (!response.ok) throw new Error("GA4 API status " + response.status);
+  return response.json();
+}
+
+module.exports = async function handler(req, res) {
+  res.setHeader("Cache-Control", "no-store, max-age=0");
+  res.setHeader("Content-Type", "application/json; charset=utf-8");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  if (req.method !== "GET") {
+    res.setHeader("Allow", "GET");
+    return res.status(405).json({ error: "Método não permitido." });
+  }
+  const origin = req.headers.origin;
+  const host = req.headers["x-forwarded-host"] || req.headers.host || "";
+  if (origin) {
+    try {
+      const parsed = new URL(origin);
+      if (parsed.host !== host) return res.status(403).json({ error: "Origem não autorizada." });
+    } catch {
+      return res.status(403).json({ error: "Origem não autorizada." });
+    }
+  }
+  if (!process.env.GOATCOUNTER_API_TOKEN || !process.env.GA4_SERVICE_ACCOUNT_JSON) {
+    return res.status(503).json({ error: "As integrações ainda não estão configuradas no servidor." });
+  }
+  const range = String(req.query.range || "30d");
+  const days = range === "7d" ? 7 : range === "30d" ? 30 : range === "90d" ? 90 : 0;
+  if (!days) return res.status(400).json({ error: "Período inválido." });
+
+  try {
+    const today = localDate();
+    const start = shiftDate(today, -(days - 1));
+    const endExclusive = shiftDate(today, 1);
+    const gcParams = { start: localMidnightISO(start), end: localMidnightISO(endExclusive) };
+
+    const [total, hits, refs, campaigns, countries] = await Promise.all([
+      goat("/stats/total", gcParams),
+      goat("/stats/hits", { ...gcParams, limit: 100 }),
+      goat("/stats/toprefs", gcParams),
+      goat("/stats/campaigns", gcParams),
+      goat("/stats/locations", gcParams)
+    ]);
+
+    const token = await googleToken();
+    const [totals, daily, sources, gaCampaigns, cities, live] = await Promise.all([
+      gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
+      gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
+      gaReport(token, ["sessionSource"], ["sessions"], start, today),
+      gaReport(token, ["sessionCampaignName"], ["sessions"], start, today),
+      gaReport(token, ["city"], ["activeUsers", "sessions"], start, today),
+      gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
+    ]);
+
+    const metrics = totals.rows?.[0]?.metricValues || [];
+    const ga = {
+      sessions: Number(metrics[0]?.value || 0),
+      activeUsers: Number(metrics[1]?.value || 0),
+      pageviews: Number(metrics[2]?.value || 0),
+      eventCount: Number(metrics[3]?.value || 0)
+    };
+    const goatTotal = Number(total.total || 0);
+    const goatEvents = Number(total.total_events || 0);
+    const goatViews = goatTotal - goatEvents;
+    const hitRows = hits.hits || hits.stats || [];
+    const pageRows = hitRows.filter(x => x.event !== true).map(x => ({
+      name: x.path || x.name || "(sem página)", count: Number(x.count || 0)
+    }));
+    const eventRows = hitRows.filter(x => x.event === true).map(x => ({
+      name: x.path || x.name || "(evento sem nome)", count: Number(x.count || 0)
+    }));
+
+    return res.status(200).json({
+      generated_at: new Date().toISOString(),
+      period: { start, end: today },
+      goatcounter: {
+        pageviews: goatViews, events: goatEvents, total: goatTotal,
+        pages: pageRows,
+        sources: (refs.stats || []).map(x => ({
+          name: x.name || x.id || "Desconhecido", count: Number(x.count || 0)
+        })),
+        campaigns: (campaigns.stats || []).map(x => ({
+          name: x.name || x.id || "Sem campanha", count: Number(x.count || 0)
+        })),
+        countries: (countries.stats || []).map(x => ({
+          name: x.name || x.id || "Desconhecido", count: Number(x.count || 0)
+        })),
+        eventRows
+      },
+      ga4: {
+        ...ga,
+        daily: rows(daily, ["date"], ["sessions", "activeUsers", "screenPageViews"])
+          .map(x => ({ date: x.date, sessions: x.sessions, activeUsers: x.activeUsers, pageviews: x.screenPageViews })),
+        sources: rows(sources, ["name"], ["sessions"]),
+        campaigns: rows(gaCampaigns, ["name"], ["sessions"]),
+        cities: rows(cities, ["name"], ["users", "sessions"]),
+        realtime: rows(live, ["page", "country"], ["activeUsers"])
+      },
+      reconciliation: {
+        pageviews: { goatcounter: goatViews, ga4: ga.pageviews, difference: ga.pageviews - goatViews },
+        events: { goatcounter: goatEvents, ga4: ga.eventCount, difference: ga.eventCount - goatEvents }
+      }
+    });
+  } catch (error) {
+    console.error("Analytics API failure:", error.message);
+    return res.status(502).json({ error: "Falha ao obter dados. Verificar as integrações no servidor." });
+  }
+};
