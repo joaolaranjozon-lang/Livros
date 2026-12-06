@@ -87,34 +87,40 @@ function classifyBookEdition(row){
 }
 function renderCampaignGroups(target, rows){
  const groups=[
-  {title:"WhatsApp",match:s=>/whatsapp|wa\.me|whatsapp\.com/i.test(s)},
-  {title:"Instagram",match:s=>/instagram|instagr\.am/i.test(s)},
-  {title:"Facebook",match:s=>/facebook|fb\.com|fb\.me/i.test(s)},
-  {title:"Google",match:s=>/google|g\.co/i.test(s)}
+  {title:"WhatsApp",match:s=>/whatsapp|wa\\.me|whatsapp\\.com/i.test(s)},
+  {title:"Instagram",match:s=>/instagram|instagr\\.am/i.test(s)},
+  {title:"Facebook",match:s=>/facebook|fb\\.com|fb\\.me/i.test(s)},
+  {title:"Google",match:s=>/google|g\\.co/i.test(s)}
  ];
  const data=rows||[];
  const used=new Set();
  const max=Math.max(1,...data.map(x=>Number(x.sessions||0)));
- target.innerHTML=groups.map(group=>{
+ function bookActions(item,edition){
+  const c=item.clicks||{};
+  const online=Number(edition==="PT"?c.onlinePT:c.onlineDE)||0;
+  const pdf=Number(edition==="PT"?c.pdfPT:c.pdfDE)||0;
+  return '<div style="margin:5px 0 9px 10px"><div style="font:500 13px Georgia,serif;color:var(--gold2)">Livro - '+edition+' -</div>'+
+   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler online</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,online/max*100)+'%"></div></div><span class="barval">'+fmt(online)+'</span></div>'+
+   '<div class="barrow" style="grid-template-columns:minmax(95px,1fr) 1.5fr 42px;margin:5px 0"><span>Ler PDF</span><div class="barbg"><div class="barfill" style="width:'+Math.min(100,pdf/max*100)+'%"></div></div><span class="barval">'+fmt(pdf)+'</span></div></div>';
+ }
+ function campaignCard(item){
+  const title=item.name&&item.name!=="(not set)"?item.name:"Sem campanha identificada";
+  const landing=(item.landingPages||[]).filter(Boolean);
+  return '<div style="padding:10px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
+   (landing.length?'<div class="hint" style="margin-top:3px">Destino: '+esc(landing.join(", "))+'</div>':'')+
+   bookActions(item,"PT")+bookActions(item,"DE")+'</div>';
+ }
+ const sections=groups.map(group=>{
   const items=data.filter(x=>group.match(String(x.source||""))).sort((a,b)=>Number(b.sessions||0)-Number(a.sessions||0));
   items.forEach(x=>used.add(x));
   const total=items.reduce((sum,x)=>sum+Number(x.sessions||0),0);
-  const editionRows=["PT","DE"].map(lang=>{
-   const editionItems=items.filter(x=>classifyBookEdition(x)===lang);
-   const count=editionItems.reduce((sum,x)=>sum+Number(x.sessions||0),0);
-   const detail=editionItems.slice().sort((a,b)=>Number(b.sessions||0)-Number(a.sessions||0)).slice(0,3).map(x=>{
-    const camp=x.name&&x.name!=="(not set)"?x.name:"Campanha sem nome";
-    const landing=x.landingPage&&x.landingPage!=="(not set)"?x.landingPage:"destino não identificado";
-    return '<div class="hint" style="margin:2px 0 2px 18px">'+esc(camp)+' · '+esc(landing)+'</div>';
-   }).join("");
-   return '<div style="margin:7px 0 9px 10px"><div class="barrow" style="margin:7px 0"><span>Livro - '+lang+' -</span><div class="barbg"><div class="barfill" style="width:'+Math.max(0,count/max*100)+'%"></div></div><span class="barval">'+fmt(count)+'</span></div>'+(detail||'<div class="hint" style="margin-left:10px">Sem atividade identificada neste período.</div>')+'</div>';
-  }).join("");
-  const unknown=items.filter(x=>classifyBookEdition(x)==="unknown");
-  const unknownCount=unknown.reduce((sum,x)=>sum+Number(x.sessions||0),0);
-  const unknownBlock=unknownCount?'<div style="margin:8px 0 8px 10px"><div class="barrow"><span>Livro não identificado</span><div class="barbg"><div class="barfill" style="width:'+Math.max(0,unknownCount/max*100)+'%"></div></div><span class="barval">'+fmt(unknownCount)+'</span></div>'+unknown.slice(0,3).map(x=>'<div class="hint" style="margin-left:18px">'+esc(x.name||"Campanha sem nome")+' · '+esc(x.landingPage||"destino não identificado")+'</div>').join("")+'</div>':'';
-  return '<div style="margin:5px 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0 2px;border-bottom:1px solid var(--line);font:500 14px Georgia,serif;color:var(--gold2)"><span>'+group.title+'</span><span class="hint">'+fmt(total)+' sessões no total</span></div>'+editionRows+unknownBlock+'</div>';
- }).join("")+
- (data.filter(x=>!used.has(x)).length?'<div style="margin-top:8px"><div style="font:500 14px Georgia,serif;color:var(--gold2);border-bottom:1px solid var(--line);padding:5px 0">Outras origens</div>'+data.filter(x=>!used.has(x)).map(x=>'<div class="barrow"><span>'+esc((x.source||"Origem desconhecida")+" · "+(x.name||"Sem campanha"))+'</span><div class="barbg"><div class="barfill" style="width:'+Math.max(1,Number(x.sessions||0)/max*100)+'%"></div></div><span class="barval">'+fmt(x.sessions)+'</span></div>').join("")+'</div>':'');
+  const views=items.reduce((sum,x)=>sum+Number(x.pageviews||0),0);
+  const body=items.length?items.map(campaignCard).join(""):'<div class="hint" style="padding:9px 0 12px">Sem campanhas identificadas neste período.</div>';
+  return '<div style="margin:5px 0 16px"><div style="display:flex;justify-content:space-between;align-items:center;padding:5px 0 2px;border-bottom:1px solid var(--line);font:500 14px Georgia,serif;color:var(--gold2)"><span>'+group.title+'</span><span class="hint">'+fmt(total)+' sessões · '+fmt(views)+' páginas vistas</span></div>'+body+'</div>';
+ }).join("");
+ const other=data.filter(x=>!used.has(x));
+ const otherHtml=other.length?'<div style="margin-top:8px"><div style="font:500 14px Georgia,serif;color:var(--gold2);border-bottom:1px solid var(--line);padding:5px 0">Outras origens</div>'+other.map(campaignCard).join("")+'</div>':'';
+ target.innerHTML=sections+otherHtml;
 }
 function cleanEventLabel(value){
  const raw=String(value??"").trim();
