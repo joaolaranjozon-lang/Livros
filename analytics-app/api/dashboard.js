@@ -228,15 +228,15 @@ module.exports = async function handler(req, res) {
       completeDaily.push(dailyByDate.get(day) || { date: day, sessions: 0, activeUsers: 0, pageviews: 0 });
     }
 
-    const countryTotals = rows(countriesGa, ["name"], ["users", "sessions"]);
-    const cityRows = rows(cityCountry, ["country", "city"], ["users", "sessions"]);
+    const countryTotals = rows(countriesGa, ["name"], ["activeUsers", "sessions"]);
+    const cityRows = rows(cityCountry, ["country", "city"], ["activeUsers", "sessions"]);
     const locations = countryTotals.map(country => ({
       country: country.name || "País não identificado",
-      users: country.users,
+      users: country.activeUsers,
       sessions: country.sessions,
       cities: cityRows
         .filter(city => city.country === country.name)
-        .map(city => ({ name: city.city || "Cidade não identificada", users: city.users, sessions: city.sessions }))
+        .map(city => ({ name: city.city || "Cidade não identificada", users: city.activeUsers, sessions: city.sessions }))
         .sort((a, b) => b.users - a.users)
     })).sort((a, b) => b.users - a.users);
 
