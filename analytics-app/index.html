@@ -190,7 +190,7 @@ function cleanEventLabel(value){
  const suffix=lang?" - "+lang:"";
  if(/^previsualizacao-(pt|de)-fim$/.test(slug))return "Conclusão da visualização - "+(lang==="PT"?"Português":"Alemão");
  if(/^livro-(pt|de)-online-fim$/.test(slug))return "Conclusão da leitura online - "+lang;
- if(/^pdf-(pt|de)-fim$/.test(slug))return "Conclusão da leitura PDF - "+lang;
+ if(/^pdf-clique-(pt|de)$/.test(slug))return "Clique no PDF - "+lang;
  if(/previsualizacao/.test(slug)){
   if(/(fim|complete|conclu)/.test(slug))return "Conclusão da visualização"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
   if(/(idioma|language).*(selecion|select)|(selecion|select).*(idioma|language)/.test(slug))return "Escolha do idioma"+(lang?" - "+(lang==="PT"?"Português":"Alemão"):"");
@@ -251,18 +251,21 @@ function render(d){
   {name:"Conclusão da visualização - Português",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Português")||0},
   {name:"Conclusão da visualização - Alemão",displayName:"Conclusão da visualização",count:eventTotals.get("Conclusão da visualização - Alemão")||0},
   {name:"Conclusão da leitura online - PT",displayName:"Conclusão da leitura online",count:eventTotals.get("Conclusão da leitura online - PT")||0},
-  {name:"Conclusão da leitura online - DE",displayName:"Conclusão da leitura online",count:eventTotals.get("Conclusão da leitura online - DE")||0},
-  {name:"Conclusão da leitura PDF - PT",displayName:"Conclusão da leitura PDF",count:eventTotals.get("Conclusão da leitura PDF - PT")||0},
-  {name:"Conclusão da leitura PDF - DE",displayName:"Conclusão da leitura PDF",count:eventTotals.get("Conclusão da leitura PDF - DE")||0}
+  {name:"Conclusão da leitura online - DE",displayName:"Conclusão da leitura online",count:eventTotals.get("Conclusão da leitura online - DE")||0}
  ];
  const authorPreviewRows=[
   {name:"Registos da página do autor",count:authorPageViews},
   ...languageChoices,
   ...readingStarts
  ];
- groupedBars(el("pages"),[...authorPreviewRows,...pageRows,...completionRows],[
+ const pdfOpenRows=[
+  {name:"Clique no PDF - PT",displayName:"Clique para abrir PDF",count:eventTotals.get("Clique no PDF - PT")||0},
+  {name:"Clique no PDF - DE",displayName:"Clique para abrir PDF",count:eventTotals.get("Clique no PDF - DE")||0}
+ ];
+ groupedBars(el("pages"),[...authorPreviewRows,...pageRows,...completionRows,...pdfOpenRows],[
   {title:"Pré-visualizações da página do autor",order:["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"],match:x=>["Registos da página do autor","Escolha do idioma - Português","Escolha do idioma - Alemão","Início da leitura - PT","Início da leitura - DE"].includes(x.name)},
   {title:"Aberturas do livro",order:["Ler online - PT","Ler online - DE","Ler PDF - PT","Ler PDF - DE"],match:x=>/^Ler (online|PDF) - (PT|DE)$/i.test(x.name)},
+  {title:"Cliques para abrir PDF",order:["Clique no PDF - PT","Clique no PDF - DE"],match:x=>/^Clique no PDF - (PT|DE)$/.test(x.name)},
   {title:"Português",sectionTitle:"Conclusão de Visualização e Leitura",titleOffset:true,match:x=>/^Conclusão (da visualização - Português|da leitura online - PT|da leitura PDF - PT)$/.test(x.name)},
   {title:"Alemão",titleOffset:true,match:x=>/^Conclusão (da visualização - Alemão|da leitura online - DE|da leitura PDF - DE)$/.test(x.name)}
  ]);
@@ -273,7 +276,7 @@ function render(d){
  const completionNames=[
    "Conclusão da visualização - Português","Conclusão da visualização - Alemão",
    "Conclusão da leitura online - PT","Conclusão da leitura online - DE",
-   "Conclusão da leitura PDF - PT","Conclusão da leitura PDF - DE"
+   "Clique no PDF - PT","Clique no PDF - DE"
   ];
   const otherEvents=Array.from(eventTotals,([name,count])=>({name,count}))
   .filter(item=>!configuredNames.includes(item.name)&&!completionNames.includes(item.name))
