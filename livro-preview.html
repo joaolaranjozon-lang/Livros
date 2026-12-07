@@ -1453,7 +1453,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     if (!nav) return;
 
     var numberButtons = Array.prototype.slice.call(nav.querySelectorAll("button")).filter(function (button) {
-      return /^\d+$/.test((button.textContent || "").trim());
+      return /^\\d+$/.test((button.textContent || "").trim());
     });
     if (!numberButtons.length) return;
 
@@ -1466,23 +1466,26 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
     if (!allMode && !finalPage) return;
 
-    var wrapper = section.lastElementChild;
-    var bookContent = wrapper && wrapper.lastElementChild;
-    if (!bookContent) return;
-
-    if (bookContent.getBoundingClientRect().bottom <= window.innerHeight + 80) {
+    // Observe the last actual book page, not a wrapper containing navigation controls.
+    var lastArticle = section.querySelector('article.book-page[data-book-page="' + lastPage + '"]');
+    if (!lastArticle) return;
+    var sentinel = lastArticle.querySelector("[data-reading-end-sentinel]");
+    if (!sentinel) {
+      sentinel = document.createElement("span");
+      sentinel.setAttribute("data-reading-end-sentinel", "true");
+      sentinel.setAttribute("aria-hidden", "true");
+      sentinel.style.cssText = "display:block;width:100%;height:1px;pointer-events:none;";
+      lastArticle.appendChild(sentinel);
+    }
+    if (sentinel.getBoundingClientRect().top <= window.innerHeight + 80) {
       markPreviewCompleted();
     }
   }
 
-  // Completion is measured at the end of the actual book content, not the page footer.
   window.addEventListener("scroll", checkPreviewCompletion, {passive: true});
   window.addEventListener("resize", checkPreviewCompletion);
   window.addEventListener("load", checkPreviewCompletion);
-
-  var completionMutationObserver = new MutationObserver(function () {
-    checkPreviewCompletion();
-  });
+  var completionMutationObserver = new MutationObserver(checkPreviewCompletion);
   completionMutationObserver.observe(document.documentElement, {childList: true, subtree: true});
   checkPreviewCompletion();
 
