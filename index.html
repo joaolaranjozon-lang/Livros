@@ -338,6 +338,9 @@
    if(!response.ok)throw new Error(result.error||"HTTP "+response.status);
    form.reset();status.className="feedback-status success";status.textContent=lang==="de"?"Vielen Dank. Deine Rückmeldung wurde sicher übermittelt.":"Obrigado. A tua opinião foi enviada em segurança.";
    if(typeof window.gtag==="function")window.gtag("event","reader_feedback_submitted",{event_category:"reader_feedback",rating:data.rating,topic:data.topic,language:lang,campaign_source:data.attribution.source,campaign_name:data.attribution.campaign});
+   const goatEvent={path:"feedback-reader-submitted",title:"Feedback do leitor | "+data.attribution.source+" | "+data.attribution.campaign,event:true};
+   if(window.goatcounter&&typeof window.goatcounter.count==="function")window.goatcounter.count(goatEvent);
+   else window.addEventListener("load",function(){if(window.goatcounter&&typeof window.goatcounter.count==="function")window.goatcounter.count(goatEvent);},{once:true});
   }catch(error){status.className="feedback-status error";status.textContent=lang==="de"?"Das Senden ist fehlgeschlagen. Bitte versuche es später erneut.":"Não foi possível enviar a opinião. Tenta novamente mais tarde.";}
   finally{button.disabled=false;}
  });
