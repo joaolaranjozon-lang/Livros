@@ -331,6 +331,7 @@ module.exports = async function handler(req, res) {
             if (!grouped.has(key)) grouped.set(key, {
               source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
               landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
+              instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
               clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } }, landingPages: []
             });
             const group = grouped.get(key);
