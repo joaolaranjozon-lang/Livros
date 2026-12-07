@@ -108,3 +108,10 @@ test("keeps GA4 event counts separate from GoatCounter visitor counts", () => {
     goatcounter: { onlinePT: 6, pdfPT: 1 }
   });
 });
+
+
+test("normalizes campaign names for Instagram click attribution", () => {
+  assert.equal(handler.campaignSlug("(organic)"), "organic");
+  assert.equal(handler.campaignSlug("Livro"), "livro");
+  assert.equal(handler.campaignSlug("Campanha de Verão"), "campanha-de-verao");
+});
