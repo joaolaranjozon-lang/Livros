@@ -1534,11 +1534,14 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
     var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
     if (!allMode && !finalPage) return;
-    var wrapper = section.lastElementChild;
-    var bookContent = wrapper && wrapper.lastElementChild;
-    if (bookContent && bookContent.getBoundingClientRect().bottom <= window.innerHeight + 80) {
-      markCompleted();
-    }
+    // Measure the actual final book page, not a surrounding layout wrapper.
+    // The old wrapper.lastElementChild could resolve to the navigation controls
+    // instead of the final page, causing completion to be missed or mis-timed.
+    var finalBookPage = section.querySelector('.book-page[data-book-page="' + lastPage + '"]');
+    if (!finalBookPage) return;
+    var finalPageBottom = finalBookPage.getBoundingClientRect().bottom;
+    var finalPageReached = finalPageBottom <= window.innerHeight + 80;
+    if (finalPageReached) markCompleted();
   }
 
   var goatScript = document.querySelector("script[data-goatcounter]");
