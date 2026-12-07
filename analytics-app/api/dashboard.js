@@ -66,6 +66,11 @@ function addCampaignClick(clicks, platform, key, count) {
     ? Math.max(Number(target[key] || 0), value)
     : Number(target[key] || 0) + value;
 }
+function campaignSlug(value) {
+  return String(value || "livro").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "livro";
+}
 async function goat(path, params) {
   const url = new URL("https://" + SITE + ".goatcounter.com/api/v0" + path);
   for (const [key, value] of Object.entries(params || {})) {
@@ -310,7 +315,7 @@ module.exports = async function handler(req, res) {
             const key = item.source + "\\u0000" + item.name;
             if (!grouped.has(key)) grouped.set(key, {
               source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
-              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0, instagramProfileClickUsers: 0,
+              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0, instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
               clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } },
               landingPages: []
             });
@@ -361,6 +366,29 @@ module.exports = async function handler(req, res) {
             const group = grouped.get(key);
             const clickKey = (action === "online" ? "online" : "pdf") + (edition === "pt" ? "PT" : "DE");
             addCampaignClick(group.clicks, "goatcounter", clickKey, event.count);
+          }
+
+          // GoatCounter reports visitors per event path; keep this separate from GA4 clicks/users.
+          for (const event of eventRows) {
+            const match = String(event.name || "").match(/^instagram-click-(whatsapp|instagram|facebook|google)-(.+)$/i);
+            if (!match) continue;
+            const source = match[1].toLowerCase();
+            const campaign = match[2].toLowerCase();
+            let group = Array.from(grouped.values()).find(item =>
+              item.source === source && campaignSlug(item.name) === campaign
+            );
+            if (!group) {
+              const key = source + "\\u0000" + campaign;
+              if (!grouped.has(key)) grouped.set(key, {
+                source, name: campaign, mediums: [], sessions: 0, pageviews: 0,
+                landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
+                instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
+                clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } },
+                landingPages: []
+              });
+              group = grouped.get(key);
+            }
+            group.instagramProfileVisitorsGoatCounter += Number(event.count || 0);
           }
           return Array.from(grouped.values()).sort((a,b) => b.sessions - a.sessions);
         })(),
