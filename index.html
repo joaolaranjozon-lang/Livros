@@ -260,6 +260,34 @@
     }
   }
 
+  
+  // Regista a origem UTM/referrer e ativa o envio dos eventos em espera.
+  trackCampaignSource();
+  var goatScript = document.querySelector("script[data-goatcounter]");
+  if(goatScript) goatScript.addEventListener("load",flushGoatCounterEvents);
+  window.addEventListener("load",flushGoatCounterEvents);
+  flushGoatCounterEvents();
+
+  // Regista os cliques nos livros (leitura online e PDF) em GoatCounter e GA4.
+  document.addEventListener("click",function(event){
+    var target=event.target;
+    if(target && target.nodeType===3) target=target.parentElement;
+    var link=target && target.closest ? target.closest("a[data-book-event]") : null;
+    if(!link) return;
+    var eventName=link.getAttribute("data-book-event");
+    var eventTitle=link.getAttribute("data-book-title") || eventName;
+    sendGoatCounterEvent(eventName,eventTitle);
+    if(typeof window.gtag==="function"){
+      window.gtag("event",eventName,{
+        event_category:"book",
+        event_label:eventTitle,
+        link_url:link.href,
+        transport_type:"beacon"
+      });
+    }
+  },true);
+
+
 
 
 })();
