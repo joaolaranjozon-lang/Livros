@@ -295,6 +295,15 @@ jobs:
               ["sessions","activeUsers","screenPageViews","eventCount"]
           )
           campaign = report(["eventName"], ["eventCount"])
+          instagram_clicks = report(
+              ["sessionSource"], ["eventCount","totalUsers"],
+              dimension_filter={
+                  "filter": {
+                      "fieldName": "eventName",
+                      "stringFilter": {"matchType": "EXACT", "value": "click_instagram_profile"}
+                  }
+              }
+          )
           cities = report(["city"], ["sessions","activeUsers","screenPageViews"])
           # Diagnóstico: janela mais ampla e dados em tempo real.
           today = datetime.datetime.now(tz).date()
@@ -359,10 +368,12 @@ jobs:
                   "totals": api_quality(totals),
                   "sources": api_quality(sources),
                   "sources_by_source": api_quality(sources_by_source),
+                  "instagram_profile_clicks": api_quality(instagram_clicks),
                   "daily_30d": api_quality(daily_30d),
                   "sources_30d": api_quality(sources_30d)
               },
               "campaign_landing": unpack(campaign, ["eventName"], ["eventCount"]),
+              "instagram_profile_clicks": unpack(instagram_clicks, ["sessionSource"], ["eventCount","totalUsers"]),
               "cities": unpack(cities, ["city"], ["sessions","activeUsers","screenPageViews"]),
               "diagnostic_30d": unpack(diagnostic_30d, [], ["sessions","activeUsers","screenPageViews","eventCount"]),
               "daily_30d": unpack(daily_30d, ["date"], ["sessions","activeUsers","screenPageViews","eventCount"]),
@@ -401,6 +412,12 @@ jobs:
               f"| Sessões | — | {total.get('sessions',0)} | — |",
               f"| Utilizadores ativos | — | {total.get('activeUsers',0)} | — |",
               f"| Evento campaign_landing | — | {landing} | — |",
+              "",
+              "#### Cliques no perfil Instagram por origem — GA4",
+          ]
+          for row in ga4["instagram_profile_clicks"]:
+              lines.append(f"- {row.get('sessionSource') or '(not set)'}: **{row.get('eventCount',0)}** cliques; **{row.get('totalUsers',0)}** utilizadores")
+          lines += [
               "",
               "#### Verificação dos totais por origem GA4",
               f"- Soma das sessões por origem: **{source_sessions_sum}**; total agregado: **{total.get('sessions',0)}**; diferença: **{source_sessions_delta}**.",
