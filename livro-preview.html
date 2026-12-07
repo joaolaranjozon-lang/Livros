@@ -1453,7 +1453,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     if (!nav) return;
 
     var numberButtons = Array.prototype.slice.call(nav.querySelectorAll("button")).filter(function (button) {
-      return /^\\d+$/.test((button.textContent || "").trim());
+      return /^\d+$/.test((button.textContent || "").trim());
     });
     if (!numberButtons.length) return;
 
