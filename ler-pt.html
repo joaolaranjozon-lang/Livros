@@ -32,7 +32,7 @@
     while (pending.length) window.goatcounter.count(pending.shift());
   }
   function trackOpen() {
-    if (sent) return;
+    if (sent || new URLSearchParams(window.location.search).get("from") === "author") return;
     sent = true;
     var event = {path: eventPath, title: eventTitle, event: true};
     if (window.goatcounter && typeof window.goatcounter.count === "function") {
