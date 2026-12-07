@@ -152,6 +152,8 @@ function renderCampaignGroups(target, rows){
   const mediums=[...new Set((item.mediums||[]).filter(Boolean))];
   const landingEvents=Number(item.landingEvents)||0;
   const instagramClicks=Number(item.instagramProfileClicks)||0;
+  const instagramClickUsers=Number(item.instagramProfileClickUsers)||0;
+  const instagramClickVisitors=Number(item.instagramProfileVisitorsGoatCounter)||0;
   const legacyLandingEvents=Number(item.legacyLandingEvents)||0;
   const unknownPdf=Number(item.clicks?.ga4?.pdfUnknown)||0;
   const landing=[...new Set((item.landingPages||[]).filter(Boolean).map(value=>{
@@ -169,7 +171,8 @@ function renderCampaignGroups(target, rows){
    landing.length?'<div class="campaign-detail-row"><span>Página de entrada</span><strong>'+esc(landing.join(", "))+'</strong></div>':'',
    landingEvents?'<div class="campaign-detail-row"><span>Entradas · evento atual</span><strong>'+fmt(landingEvents)+'</strong></div>':'',
    legacyLandingEvents?'<div class="campaign-detail-row"><span>Entradas · evento legado</span><strong>'+fmt(legacyLandingEvents)+'</strong></div>':'',
-   instagramClicks?'<div class="campaign-detail-row"><span>Cliques no perfil Instagram</span><strong>'+fmt(instagramClicks)+'</strong></div>':''
+   (instagramClicks||instagramClickUsers)?'<div class="campaign-detail-row"><span>Perfil Instagram · GA4</span><strong>'+fmt(instagramClicks)+' cliques · '+fmt(instagramClickUsers)+' utilizadores únicos</strong></div>':'',
+   instagramClickVisitors?'<div class="campaign-detail-row"><span>Perfil Instagram · GoatCounter</span><strong>'+fmt(instagramClickVisitors)+' visitantes do evento</strong></div>':''
   ].filter(Boolean).join("");
   return '<div style="padding:13px 0;border-bottom:1px solid var(--line)"><div style="display:flex;justify-content:space-between;gap:12px;align-items:baseline;flex-wrap:wrap"><strong>'+esc(title)+'</strong><span class="hint">'+fmt(item.sessions)+' sessões · '+fmt(item.pageviews)+' páginas vistas</span></div>'+
    '<div class="campaign-kpis"><span>Campanha: <strong>'+esc(title)+'</strong></span></div>'+

@@ -66,6 +66,11 @@ function addCampaignClick(clicks, platform, key, count) {
     ? Math.max(Number(target[key] || 0), value)
     : Number(target[key] || 0) + value;
 }
+function campaignSlug(value) {
+  return String(value || "livro").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "livro";
+}
 async function goat(path, params) {
   const url = new URL("https://" + SITE + ".goatcounter.com/api/v0" + path);
   for (const [key, value] of Object.entries(params || {})) {
@@ -229,7 +234,7 @@ module.exports = async function handler(req, res) {
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
       gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "landingPagePlusQueryString"], ["sessions"], start, today),
       // Associa visualizações e cliques nos botões de leitura à origem e à campanha da sessão.
-      gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "eventName"], ["eventCount"], start, today),
+      gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "eventName"], ["eventCount", "totalUsers"], start, today),
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
@@ -310,7 +315,7 @@ module.exports = async function handler(req, res) {
             const key = item.source + "\\u0000" + item.name;
             if (!grouped.has(key)) grouped.set(key, {
               source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
-              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
+              landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0, instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
               clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } },
               landingPages: []
             });
@@ -321,7 +326,7 @@ module.exports = async function handler(req, res) {
               group.landingPages.push(item.landingPage);
             }
           }
-          for (const event of rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount"])) {
+          for (const event of rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount", "totalUsers"])) {
             const key = event.source + "\\u0000" + event.name;
             if (!grouped.has(key)) grouped.set(key, {
               source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
@@ -333,7 +338,10 @@ module.exports = async function handler(req, res) {
             if (event.eventName === "page_view") group.pageviews += event.eventCount;
             else if (event.eventName === "campaign_landing") group.legacyLandingEvents += event.eventCount;
             else if (/^campaign_landing_/i.test(event.eventName)) group.landingEvents += event.eventCount;
-            else if (event.eventName === "click_instagram_profile") group.instagramProfileClicks += event.eventCount;
+            else if (event.eventName === "click_instagram_profile") {
+              group.instagramProfileClicks += event.eventCount;
+              group.instagramProfileClickUsers += event.totalUsers;
+            }
             else if (event.eventName === "click_book_pdf") addCampaignClick(group.clicks, "ga4", "pdfUnknown", event.eventCount);
             else if (event.eventName === "book_click_online_pt") addCampaignClick(group.clicks, "ga4", "onlinePT", event.eventCount);
             else if (event.eventName === "book_click_pdf_pt") addCampaignClick(group.clicks, "ga4", "pdfPT", event.eventCount);
@@ -359,6 +367,29 @@ module.exports = async function handler(req, res) {
             const clickKey = (action === "online" ? "online" : "pdf") + (edition === "pt" ? "PT" : "DE");
             addCampaignClick(group.clicks, "goatcounter", clickKey, event.count);
           }
+
+          // GoatCounter reports visitors per event path; keep this separate from GA4 clicks/users.
+          for (const event of eventRows) {
+            const match = String(event.name || "").match(/^instagram-click-(whatsapp|instagram|facebook|google)-(.+)$/i);
+            if (!match) continue;
+            const source = match[1].toLowerCase();
+            const campaign = match[2].toLowerCase();
+            let group = Array.from(grouped.values()).find(item =>
+              item.source === source && campaignSlug(item.name) === campaign
+            );
+            if (!group) {
+              const key = source + "\\u0000" + campaign;
+              if (!grouped.has(key)) grouped.set(key, {
+                source, name: campaign, mediums: [], sessions: 0, pageviews: 0,
+                landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
+                instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
+                clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } },
+                landingPages: []
+              });
+              group = grouped.get(key);
+            }
+            group.instagramProfileVisitorsGoatCounter += Number(event.count || 0);
+          }
           return Array.from(grouped.values()).sort((a,b) => b.sessions - a.sessions);
         })(),
         countries: countryTotals,
@@ -378,7 +409,7 @@ module.exports = async function handler(req, res) {
         ga4DaysInPeriod: completeDaily.length
       }
     };
-    const ga4EventAudit = rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount"])
+    const ga4EventAudit = rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount", "totalUsers"])
       .filter(item => /book|campaign|reading|preview|pdf|online|visualiza|leitura/i.test(String(item.eventName || "")))
       .reduce((acc, item) => {
         const name = String(item.eventName || "(not set)");
@@ -413,3 +444,4 @@ module.exports = async function handler(req, res) {
 };
 module.exports.reconcileSourceSessions = reconcileSourceSessions;
 module.exports.addCampaignClick = addCampaignClick;
+module.exports.campaignSlug = campaignSlug;
