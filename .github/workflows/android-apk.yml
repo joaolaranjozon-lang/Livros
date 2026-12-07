@@ -31,6 +31,6 @@ jobs:
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
-          name: Diamantino-Analytics-APK-1.1.1
+          name: Diamantino-Analytics-APK-1.1.2
           path: android-app/app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
