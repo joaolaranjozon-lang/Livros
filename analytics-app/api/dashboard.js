@@ -312,7 +312,7 @@ module.exports = async function handler(req, res) {
         campaigns: (() => {
           const grouped = new Map();
           for (const item of rows(gaCampaigns, ["source", "medium", "name", "landingPage"], ["sessions"])) {
-            const key = item.source + "\\u0000" + item.name;
+            const key = item.source + "\\u0000" + campaignSlug(item.name);
             if (!grouped.has(key)) grouped.set(key, {
               source: item.source, name: item.name, mediums: [], sessions: 0, pageviews: 0,
               landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0, instagramProfileClickUsers: 0, instagramProfileVisitorsGoatCounter: 0,
@@ -327,7 +327,7 @@ module.exports = async function handler(req, res) {
             }
           }
           for (const event of rows(campaignEvents, ["source", "medium", "name", "eventName"], ["eventCount", "totalUsers"])) {
-            const key = event.source + "\\u0000" + event.name;
+            const key = event.source + "\\u0000" + campaignSlug(event.name);
             if (!grouped.has(key)) grouped.set(key, {
               source: event.source, name: event.name, mediums: [], sessions: 0, pageviews: 0,
               landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
@@ -358,7 +358,7 @@ module.exports = async function handler(req, res) {
             const name = match[2];
             const edition = match[3].toLowerCase();
             const action = match[4].toLowerCase();
-            const key = source + "\\u0000" + name;
+            const key = source + "\\u0000" + campaignSlug(name);
             if (!grouped.has(key)) grouped.set(key, {
               source, name, mediums: [], sessions: 0, pageviews: 0, landingEvents: 0, legacyLandingEvents: 0, instagramProfileClicks: 0,
               clicks: { ga4: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0, pdfUnknown: 0 }, goatcounter: { onlinePT: 0, pdfPT: 0, onlineDE: 0, pdfDE: 0 } }, landingPages: []
