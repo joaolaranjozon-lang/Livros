@@ -333,7 +333,10 @@ module.exports = async function handler(req, res) {
             if (event.eventName === "page_view") group.pageviews += event.eventCount;
             else if (event.eventName === "campaign_landing") group.legacyLandingEvents += event.eventCount;
             else if (/^campaign_landing_/i.test(event.eventName)) group.landingEvents += event.eventCount;
-            else if (event.eventName === "click_instagram_profile") {\n              group.instagramProfileClicks += event.eventCount;\n              group.instagramProfileClickUsers += event.totalUsers;\n            }
+            else if (event.eventName === "click_instagram_profile") {
+              group.instagramProfileClicks += event.eventCount;
+              group.instagramProfileClickUsers += event.totalUsers;
+            }
             else if (event.eventName === "click_book_pdf") addCampaignClick(group.clicks, "ga4", "pdfUnknown", event.eventCount);
             else if (event.eventName === "book_click_online_pt") addCampaignClick(group.clicks, "ga4", "onlinePT", event.eventCount);
             else if (event.eventName === "book_click_pdf_pt") addCampaignClick(group.clicks, "ga4", "pdfPT", event.eventCount);
