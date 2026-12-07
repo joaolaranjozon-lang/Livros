@@ -300,7 +300,7 @@
 
       if(typeof window.gtag === "function"){
         var linkDomain = "";
-        try{ linkDomain = new URL(link.href).hostname.replace(/^www\\./,""); }catch(e){}
+        try{ linkDomain = new URL(link.href).hostname.replace(/^www\./,""); }catch(e){}
         window.gtag("event","click_instagram_profile",{
           link_url: link.href,
           link_domain: linkDomain,
