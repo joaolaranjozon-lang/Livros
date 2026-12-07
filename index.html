@@ -257,35 +257,6 @@
       }
     }
   }
-  trackCampaignSource();
-
-  // Cada clique de leitura é um evento distinto: edição, formato e campanha.
-  document.querySelectorAll("[data-book-event]").forEach(function(link){
-    link.addEventListener("click",function(){
-      var eventName=link.getAttribute("data-book-event");
-      var eventTitle=link.getAttribute("data-book-title")||"Clique para abrir o livro";
-      var attribution=readAttribution();
-      var source=attribution.source||"direct";
-      var campaign=attribution.campaign||"(not set)";
-      var edition=eventName.endsWith("_de")?"DE":"PT";
-      var action=eventName.indexOf("_pdf_")!==-1?"PDF":"online";
-      var path="campanha-"+source+"-"+campaignSlug(campaign)+"-livro-"+edition.toLowerCase()+"-"+action;
-      sendGoatCounterEvent(path,eventTitle+" | Origem: "+source+" | Campanha: "+campaign);
-      if(typeof window.gtag==="function"){
-        window.gtag("event",eventName,{
-          campaign_source:source,campaign_name:campaign,campaign_medium:attribution.medium||"(none)",
-          book_edition:edition,book_action:action,book_title:edition==="PT"?"Ainda Não Terminei de Ser":"Ich bin noch nicht fertig geworden",
-          event_category:"book",event_label:eventTitle,link_url:link.href,transport_type:"beacon"
-        });
-      }
-    });
-  });
-
-  var goatCounterScript = document.querySelector("script[data-goatcounter]");
-  if(goatCounterScript) goatCounterScript.addEventListener("load",flushGoatCounterEvents);
-  window.addEventListener("load",flushGoatCounterEvents);
-  flushGoatCounterEvents();
-
   // Usa delegação para também detectar o link se o rodapé for inserido dinamicamente.
   document.addEventListener("click",function(event){
     var target = event.target;
@@ -317,6 +288,37 @@
       });
     }
   });
+
+    trackCampaignSource();
+
+  // Cada clique de leitura é um evento distinto: edição, formato e campanha.
+  document.querySelectorAll("[data-book-event]").forEach(function(link){
+    link.addEventListener("click",function(){
+      var eventName=link.getAttribute("data-book-event");
+      var eventTitle=link.getAttribute("data-book-title")||"Clique para abrir o livro";
+      var attribution=readAttribution();
+      var source=attribution.source||"direct";
+      var campaign=attribution.campaign||"(not set)";
+      var edition=eventName.endsWith("_de")?"DE":"PT";
+      var action=eventName.indexOf("_pdf_")!==-1?"PDF":"online";
+      var path="campanha-"+source+"-"+campaignSlug(campaign)+"-livro-"+edition.toLowerCase()+"-"+action;
+      sendGoatCounterEvent(path,eventTitle+" | Origem: "+source+" | Campanha: "+campaign);
+      if(typeof window.gtag==="function"){
+        window.gtag("event",eventName,{
+          campaign_source:source,campaign_name:campaign,campaign_medium:attribution.medium||"(none)",
+          book_edition:edition,book_action:action,book_title:edition==="PT"?"Ainda Não Terminei de Ser":"Ich bin noch nicht fertig geworden",
+          event_category:"book",event_label:eventTitle,link_url:link.href,transport_type:"beacon"
+        });
+      }
+    });
+  });
+
+  var goatCounterScript = document.querySelector("script[data-goatcounter]");
+  if(goatCounterScript) goatCounterScript.addEventListener("load",flushGoatCounterEvents);
+  window.addEventListener("load",flushGoatCounterEvents);
+  flushGoatCounterEvents();
+
+
 
 
 })();
