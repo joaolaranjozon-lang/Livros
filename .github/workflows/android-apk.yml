@@ -1,7 +1,7 @@
 name: Build Diamantino Analytics APK
 on:
   push:
-    branches: [ android-final ]
+    branches: [ main, android-final ]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-apk.yml'
