@@ -257,70 +257,92 @@
       }
     }
   }
-  // Usa delegação para também detectar o link se o rodapé for inserido dinamicamente.
+
+
+
+})();
+</script>
+<script>
+(function(){
+  if(window.__diamantinoInstagramTrackingInstalled) return;
+  window.__diamantinoInstagramTrackingInstalled = true;
+
+  function readInstagramAttribution(){
+    try{
+      var raw = sessionStorage.getItem("diamantino_campaign_attribution");
+      if(!raw) return {source:"direct",campaign:"(not set)",medium:"(none)"};
+      var data = JSON.parse(raw);
+      if(!data.savedAt || Date.now() - data.savedAt > 30 * 60 * 1000){
+        sessionStorage.removeItem("diamantino_campaign_attribution");
+        return {source:"direct",campaign:"(not set)",medium:"(none)"};
+      }
+      return data;
+    }catch(e){
+      return {source:"direct",campaign:"(not set)",medium:"(none)"};
+    }
+  }
+
+  function instagramCampaignSlug(value){
+    return String(value || "livro").normalize("NFD")
+      .replace(/[\u0300-\u036f]/g,"").toLowerCase()
+      .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "livro";
+  }
+
+  var pending = window.__diamantinoInstagramPendingEvents =
+    window.__diamantinoInstagramPendingEvents || [];
+
+  function sendInstagramGoatCounterEvent(path,title){
+    var item = {path:path,title:title,event:true};
+    if(window.goatcounter && typeof window.goatcounter.count === "function"){
+      window.goatcounter.count(item);
+    }else{
+      pending.push(item);
+    }
+  }
+
+  function flushInstagramGoatCounterEvents(){
+    if(!window.goatcounter || typeof window.goatcounter.count !== "function") return;
+    while(pending.length){
+      window.goatcounter.count(pending.shift());
+    }
+  }
+
   document.addEventListener("click",function(event){
     var target = event.target;
-    var link = target && target.closest ? target.closest("[data-track-event]") : null;
+    if(target && target.nodeType === 3) target = target.parentElement;
+    var link = target && target.closest ? target.closest("a[data-track-event]") : null;
     if(!link) return;
 
-    var eventTitle = link.getAttribute("data-track-title") || "Clique para visitar o perfil de Instagram";
-    var attribution = readAttribution();
+    var attribution = readInstagramAttribution();
     var source = attribution.source || "direct";
     var campaign = attribution.campaign || "(not set)";
     var medium = attribution.medium || "(none)";
-    var eventPath = "instagram-click-" + source + "-" + campaignSlug(campaign);
-    var destination = "instagram_profile";
-    sendGoatCounterEvent(eventPath,eventTitle + " | Origem: " + source + " | Campanha: " + campaign);
+    var title = link.getAttribute("data-track-title") || "Clique para visitar o perfil de Instagram";
+    var path = "instagram-click-" + source + "-" + instagramCampaignSlug(campaign);
+
+    sendInstagramGoatCounterEvent(path,title + " | Origem: " + source + " | Campanha: " + campaign);
 
     if(typeof window.gtag === "function"){
-      var linkDomain = "";
-      try{ linkDomain = new URL(link.href).hostname.replace(/^www\\./,""); }catch(e){}
+      var domain = "";
+      try{ domain = new URL(link.href,window.location.href).hostname.replace(/^www\./,""); }catch(e){}
       window.gtag("event","click_instagram_profile",{
-        link_url: link.href,
-        link_domain: linkDomain,
-        outbound_destination: destination,
-        campaign_source: source,
-        campaign_medium: medium,
-        campaign_name: campaign,
-        event_category: "outbound",
-        event_label: eventTitle,
-        transport_type: "beacon"
+        link_url:link.href,
+        link_domain:domain,
+        outbound_destination:"instagram_profile",
+        campaign_source:source,
+        campaign_medium:medium,
+        campaign_name:campaign,
+        event_category:"outbound",
+        event_label:title,
+        transport_type:"beacon"
       });
     }
-  });
+  },true);
 
-    trackCampaignSource();
-
-  // Cada clique de leitura é um evento distinto: edição, formato e campanha.
-  document.querySelectorAll("[data-book-event]").forEach(function(link){
-    link.addEventListener("click",function(){
-      var eventName=link.getAttribute("data-book-event");
-      var eventTitle=link.getAttribute("data-book-title")||"Clique para abrir o livro";
-      var attribution=readAttribution();
-      var source=attribution.source||"direct";
-      var campaign=attribution.campaign||"(not set)";
-      var edition=eventName.endsWith("_de")?"DE":"PT";
-      var action=eventName.indexOf("_pdf_")!==-1?"PDF":"online";
-      var path="campanha-"+source+"-"+campaignSlug(campaign)+"-livro-"+edition.toLowerCase()+"-"+action;
-      sendGoatCounterEvent(path,eventTitle+" | Origem: "+source+" | Campanha: "+campaign);
-      if(typeof window.gtag==="function"){
-        window.gtag("event",eventName,{
-          campaign_source:source,campaign_name:campaign,campaign_medium:attribution.medium||"(none)",
-          book_edition:edition,book_action:action,book_title:edition==="PT"?"Ainda Não Terminei de Ser":"Ich bin noch nicht fertig geworden",
-          event_category:"book",event_label:eventTitle,link_url:link.href,transport_type:"beacon"
-        });
-      }
-    });
-  });
-
-  var goatCounterScript = document.querySelector("script[data-goatcounter]");
-  if(goatCounterScript) goatCounterScript.addEventListener("load",flushGoatCounterEvents);
-  window.addEventListener("load",flushGoatCounterEvents);
-  flushGoatCounterEvents();
-
-
-
-
+  var goatScript = document.querySelector("script[data-goatcounter]");
+  if(goatScript) goatScript.addEventListener("load",flushInstagramGoatCounterEvents);
+  window.addEventListener("load",flushInstagramGoatCounterEvents);
+  flushInstagramGoatCounterEvents();
 })();
 </script>
 </body>
