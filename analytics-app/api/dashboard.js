@@ -444,3 +444,4 @@ module.exports = async function handler(req, res) {
 };
 module.exports.reconcileSourceSessions = reconcileSourceSessions;
 module.exports.addCampaignClick = addCampaignClick;
+module.exports.campaignSlug = campaignSlug;
