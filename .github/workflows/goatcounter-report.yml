@@ -179,16 +179,25 @@ jobs:
           # Eventos de chegada com UTM são uma métrica distinta dos referenciadores.
           hit_rows = report["data"].get("hits", {}).get("hits", [])
           campaign_events = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0}
+          instagram_click_events = {"WhatsApp": 0, "Instagram": 0, "Facebook": 0, "Google": 0}
           for row in hit_rows:
               event_path = (row.get("path") or "").strip().lower()
               match = re.match(r"^campanha-(whatsapp|instagram|facebook)(?:-|$)", event_path)
               if match:
                   key = {"whatsapp": "WhatsApp", "instagram": "Instagram", "facebook": "Facebook"}[match.group(1)]
                   campaign_events[key] += int(row.get("count", 0) or 0)
+              click_match = re.match(r"^instagram-click-(whatsapp|instagram|facebook|google)(?:-|$)", event_path)
+              if click_match:
+                  key = {"whatsapp": "WhatsApp", "instagram": "Instagram", "facebook": "Facebook", "google": "Google"}[click_match.group(1)]
+                  instagram_click_events[key] += int(row.get("count", 0) or 0)
           lines += ["", "### Eventos de chegada identificados por UTM (não são sessões)"]
           for source in ("WhatsApp", "Instagram", "Facebook"):
               lines.append(f"- {source}: **{campaign_events[source]}**")
           lines.append("- Estes eventos contam chegadas com parâmetros UTM reconhecidos; não devem ser somados aos referenciadores nem comparados diretamente com sessões do GA4.")
+          lines += ["", "### Cliques no perfil Instagram por origem — GoatCounter"]
+          for source in ("WhatsApp", "Instagram", "Facebook", "Google"):
+              lines.append(f"- {source}: **{instagram_click_events[source]}** cliques")
+          lines.append("- Estes valores são eventos de clique e não representam utilizadores únicos.")
 
           lines += ["", "### Validação GA4"]
           lines.append("- A reconciliação com a API do GA4 é executada no passo seguinte deste workflow.")
