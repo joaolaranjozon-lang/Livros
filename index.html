@@ -284,7 +284,7 @@
 
   function instagramCampaignSlug(value){
     return String(value || "livro").normalize("NFD")
-      .replace(/[\\u0300-\\u036f]/g,"").toLowerCase()
+      .replace(/[\u0300-\u036f]/g,"").toLowerCase()
       .replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "livro";
   }
 
@@ -324,7 +324,7 @@
 
     if(typeof window.gtag === "function"){
       var domain = "";
-      try{ domain = new URL(link.href,window.location.href).hostname.replace(/^www\\./,""); }catch(e){}
+      try{ domain = new URL(link.href,window.location.href).hostname.replace(/^www\./,""); }catch(e){}
       window.gtag("event","click_instagram_profile",{
         link_url:link.href,
         link_domain:domain,
