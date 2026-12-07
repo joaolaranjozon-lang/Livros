@@ -294,12 +294,24 @@
     if(!link) return;
     var eventName=link.getAttribute("data-book-event");
     var eventTitle=link.getAttribute("data-book-title") || eventName;
-    sendGoatCounterEvent(eventName,eventTitle);
+    var isPdfClick = eventName === "book_click_pdf_pt" || eventName === "book_click_pdf_de";
+    var language = eventName.slice(-2);
+    if (isPdfClick) {
+      // Mark the hand-off so the destination page does not count the same click again.
+      // Keep the stable GoatCounter event path used by the PDF dashboard.
+      var targetUrl = new URL(link.href, window.location.href);
+      targetUrl.searchParams.set("from", "author");
+      link.href = targetUrl.toString();
+      sendGoatCounterEvent("pdf-clique-" + language, eventTitle);
+    } else {
+      sendGoatCounterEvent(eventName,eventTitle);
+    }
     if(typeof window.gtag==="function"){
       window.gtag("event",eventName,{
         event_category:"book",
         event_label:eventTitle,
         link_url:link.href,
+        language: language,
         transport_type:"beacon"
       });
     }
