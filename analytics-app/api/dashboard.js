@@ -228,7 +228,7 @@ module.exports = async function handler(req, res) {
     const countries = await goatStats("locations", gcParams);
 
     const token = await googleToken();
-    const [totals, daily, sources, gaCampaigns, campaignEvents, countriesGa, cityCountry, live, readingEvents] = await Promise.all([
+    const [totals, daily, sources, gaCampaigns, campaignEvents, countriesGa, cityCountry, live, liveEvents, readingEvents] = await Promise.all([
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
@@ -238,6 +238,8 @@ module.exports = async function handler(req, res) {
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true),
+      // Realtime event names let us verify fresh reading events before standard reports process the day.
+      gaReport(token, ["eventName"], ["eventCount"], start, today, true),
       // Event-only breakdown: totalUsers is not summed across source/campaign rows.
       gaReport(token, ["eventName"], ["eventCount", "totalUsers"], start, today)
     ]);
@@ -319,7 +321,9 @@ module.exports = async function handler(req, res) {
         starts: { pt: gaEvent("book_read_start_pt"), de: gaEvent("book_read_start_de") },
         completions: { pt: gaEvent("book_read_complete_online_pt"), de: gaEvent("book_read_complete_online_de") },
         pdfClicks: { pt: gaEvent("book_click_pdf_pt"), de: gaEvent("book_click_pdf_de") },
-        progressByPage: gaProgressRows
+        progressByPage: gaProgressRows,
+        realtimeEvents: rows(liveEvents, ["eventName"], ["eventCount"])
+          .filter(item => /book_open_online_|book_read_start_|book_read_progress_|book_read_complete_online_/.test(String(item.eventName || "")))
       },
       definitions: {
         goatcounter: "Visitantes associados a cada evento/caminho; não são utilizadores únicos globais.",
