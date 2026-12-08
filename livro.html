@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="pt-PT">
 <head>
-<script>(function(){var idioma=new URLSearchParams(window.location.search).get("idioma");if(idioma==="pt"||idioma==="de"||idioma==="fr")document.documentElement.classList.add("modo-leitura-"+idioma);if(idioma==="fr")document.documentElement.lang="fr";})();</script>
+<script>(function(){var idioma=new URLSearchParams(window.location.search).get("idioma");if(idioma!=="pt"&&idioma!=="de"&&idioma!=="fr")idioma="pt";document.documentElement.classList.add("modo-leitura-"+idioma);document.documentElement.lang=idioma==="pt"?"pt-PT":idioma;})();</script>
 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -1362,19 +1362,23 @@ body {
 
 /* Modo de leitura individual: mantém a capa escolhida e apresenta todas as páginas dessa edição. */
 html.modo-leitura-pt #root main > section:has(#sobre-o-livro) > div.mb-8.flex,
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#sobre-o-livro) > div.mb-8.flex,
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > section:has(#sobre-o-livro) > div.mb-8.flex,
 html.modo-leitura-pt #root main > section:has(#sobre-quem-e),
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#sobre-quem-e),
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > section:has(#sobre-quem-e),
 html.modo-leitura-pt #root main > footer,
-html.modo-leitura-de,html.modo-leitura-fr #root main > footer{display:none!important;}
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > footer{display:none!important;}
 html.modo-leitura-pt #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(2),
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(1){display:none!important;}
+html.modo-leitura-pt #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(3),
+html.modo-leitura-de #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(1),
+html.modo-leitura-de #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(3),
+html.modo-leitura-fr #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(1),
+html.modo-leitura-fr #root main > section:has(#sobre-o-livro) > div.grid > article:nth-child(2){display:none!important;}
 html.modo-leitura-pt #root main > section:has(#ler-o-livro) [aria-label="Idioma do livro"],
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro) [aria-label="Idioma do livro"],
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > section:has(#ler-o-livro) [aria-label="Idioma do livro"],
 html.modo-leitura-pt #root main > section:has(#ler-o-livro) nav[aria-label="Páginas do livro"],
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro) nav[aria-label="Páginas do livro"]{display:none!important;}
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > section:has(#ler-o-livro) nav[aria-label="Páginas do livro"]{display:none!important;}
 html.modo-leitura-pt #root main > section:has(#ler-o-livro) > div > div > div.flex.items-center.gap-2,
-html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro) > div > div > div.flex.items-center.gap-2{display:none!important;}
+html.modo-leitura-de #root,html.modo-leitura-fr #root main > section:has(#ler-o-livro) > div > div > div.flex.items-center.gap-2{display:none!important;}
 
 
 /* Estrutura editorial: tipografia original integralmente preservada. */
