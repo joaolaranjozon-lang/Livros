@@ -293,13 +293,13 @@ module.exports = async function handler(req, res) {
       const item = eventRows.find(row => row.name === name);
       return { visitors: Number(item?.count || 0), observed: !!item };
     };
-    const goatAuthorPage = pageRows.find(row => /^\\/Livros\\/?$|^\\/Livros\\/index\\.html$/i.test(row.name));
+    const goatAuthorPage = pageRows.find(row => /^\/Livros\/?$|^\/Livros\/index\.html$/i.test(row.name));
     const readingProgressRows = eventRows.map(row => {
-      const match = String(row.name || "").match(/^livro-(pt|de)-online-p(\\d{2})$/i);
+      const match = String(row.name || "").match(/^livro-(pt|de)-online-p(\d{2})$/i);
       return match ? { language: match[1].toLowerCase(), page: Number(match[2]), visitors: Number(row.count || 0) } : null;
     }).filter(Boolean).sort((a,b) => a.language.localeCompare(b.language) || a.page-b.page);
     const gaProgressRows = gaReadingEvents.map(row => {
-      const match = String(row.eventName || "").match(/^book_read_progress_(pt|de)_p(\\d{2})$/i);
+      const match = String(row.eventName || "").match(/^book_read_progress_(pt|de)_p(\d{2})$/i);
       return match ? { language: match[1].toLowerCase(), page: Number(match[2]), events: row.eventCount, users: row.totalUsers } : null;
     }).filter(Boolean).sort((a,b) => a.language.localeCompare(b.language) || a.page-b.page);
     const reading = {
