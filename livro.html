@@ -1456,6 +1456,9 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   var ga4Script = document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
   if (ga4Script) ga4Script.addEventListener("load", flushGA4Events);
   window.addEventListener("load", flushGA4Events);
+  // Expose a flush hook so the later GA4 config block can drain queued events
+  // immediately after the measurement ID is configured.
+  window.__diamantinoFlushGA4Events = flushGA4Events;
   window.__diamantinoSendGA4 = sendGA4;
 
   // Queue events if the asynchronous GoatCounter script has not loaded yet.
@@ -1667,6 +1670,9 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
   gtag('config', 'G-6KMC9FWBNE');
+  if (typeof window.__diamantinoFlushGA4Events === "function") {
+    window.__diamantinoFlushGA4Events();
+  }
 </script>
 </head>
 <body>
