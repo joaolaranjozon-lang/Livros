@@ -305,6 +305,8 @@
     if(!link) return;
     var eventName=link.getAttribute("data-book-event");
     var eventTitle=link.getAttribute("data-book-title") || eventName;
+    var attribution=readAttribution();
+    eventTitle += " | Origem: "+(attribution.source||"direct")+" | Campanha: "+(attribution.campaign||"(not set)");
     var isPdfClick = eventName === "book_click_pdf_pt" || eventName === "book_click_pdf_de" || eventName === "book_click_pdf_fr";
     var language = eventName.slice(-2);
     if (isPdfClick) {
@@ -323,6 +325,9 @@
         event_label:eventTitle,
         link_url:link.href,
         language: language,
+        campaign_source:attribution.source||"direct",
+        campaign_name:attribution.campaign||"(not set)",
+        campaign_medium:attribution.medium||"(none)",
         transport_type:"beacon"
       });
     }
