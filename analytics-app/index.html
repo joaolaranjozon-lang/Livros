@@ -286,6 +286,23 @@ function renderReadingFunnel(reading){
    rows.map(row=>'<tr><td>'+(row.language==="pt"?"Português":"Alemão")+'</td><td>'+row.page+' / '+totalBookPages+' · '+Math.round(row.page/totalBookPages*100)+'%</td><td>'+(row.gc===null?"—":fmt(row.gc))+'</td><td>'+(row.gaEvents===null?"—":fmt(row.gaEvents)+' · '+fmt(row.gaUsers))+'</td></tr>').join('')+
    '</tbody></table>';
  }
+ const realtimeEvents=ga.realtimeEvents||[];
+ const realtimeLabels={
+  book_open_online_pt:"Abertura online · Português",
+  book_open_online_de:"Abertura online · Alemão",
+  book_read_start_pt:"Início da leitura · Português",
+  book_read_start_de:"Início da leitura · Alemão",
+  book_read_complete_online_pt:"Conclusão online · Português",
+  book_read_complete_online_de:"Conclusão online · Alemão"
+ };
+ const realtimeRows=realtimeEvents.map(item=>({
+  name:realtimeLabels[item.eventName]||(/^book_read_progress_pt_p\\d+$/.test(item.eventName)?"Progresso PT · página "+item.eventName.slice(-2):/^book_read_progress_de_p\\d+$/.test(item.eventName)?"Progresso DE · página "+item.eventName.slice(-2):item.eventName),
+  count:item.eventCount
+ })).sort((a,b)=>a.name.localeCompare(b.name));
+ const realtimeHtml=realtimeRows.length
+  ? '<table class="table"><thead><tr><th>Evento recebido nos últimos 30 minutos</th><th>Eventos</th></tr></thead><tbody>'+realtimeRows.map(item=>'<tr><td>'+esc(item.name)+'</td><td>'+fmt(item.count)+'</td></tr>').join('')+'</tbody></table>'
+  : '<div class="empty">Nenhum evento de leitura recebido pelo GA4 nos últimos 30 minutos. Esta verificação é em tempo real e não substitui o relatório histórico.</div>';
+ el("readingProgress").innerHTML+='<div class="hint" style="margin-top:16px"><strong>Auditoria GA4 em tempo real</strong>'+realtimeHtml+'</div>';
 }
 function render(d){
  const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
