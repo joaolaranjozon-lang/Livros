@@ -1437,6 +1437,26 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 (function () {
   var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
   var pendingEvents = [];
+  var pendingGA4Events = [];
+
+  function sendGA4(name, params) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params);
+    } else {
+      pendingGA4Events.push({name: name, params: params});
+    }
+  }
+  function flushGA4Events() {
+    if (typeof window.gtag !== "function") return;
+    while (pendingGA4Events.length) {
+      var item = pendingGA4Events.shift();
+      window.gtag("event", item.name, item.params);
+    }
+  }
+  var ga4Script = document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
+  if (ga4Script) ga4Script.addEventListener("load", flushGA4Events);
+  window.addEventListener("load", flushGA4Events);
+  window.__diamantinoSendGA4 = sendGA4;
 
   // Queue events if the asynchronous GoatCounter script has not loaded yet.
   function flushGoatCounterEvents() {
@@ -1458,7 +1478,13 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   if (goatCounterScript) goatCounterScript.addEventListener("load", flushGoatCounterEvents);
   window.addEventListener("load", flushGoatCounterEvents);
   send("livro-" + lang + "-aberto", lang === "de" ? "German edition opened" : "Portuguese edition opened");
+  sendGA4("book_open_online_" + lang, {
+    language: lang,
+    event_category: "book_reading",
+    transport_type: "beacon"
+  });
   flushGoatCounterEvents();
+  flushGA4Events();
 
   // Observe the short heading, not the entire long reading section.
   var observer = new MutationObserver(function () {
@@ -1467,6 +1493,11 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       var reader = new IntersectionObserver(function (entries) {
         if (entries.some(function (entry) { return entry.isIntersecting; })) {
           send("inicio-leitura-" + lang, lang === "de" ? "German reading section viewed" : "Portuguese reading section viewed");
+          sendGA4("book_read_start_" + lang, {
+            language: lang,
+            event_category: "book_reading",
+            transport_type: "beacon"
+          });
           reader.disconnect();
           observer.disconnect();
         }
@@ -1494,6 +1525,70 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     if (!window.goatcounter || typeof window.goatcounter.count !== "function") return;
     while (pending.length) window.goatcounter.count(pending.shift());
   }
+  // Record page-level reading progress once per page during this visit.
+  // Event names include language and page number for reliable aggregation.
+  var reachedPages = {};
+  function markPageReached(pageNumber, totalPages) {
+    var page = Number(pageNumber);
+    if (!Number.isFinite(page) || page < 1 || reachedPages[page]) return;
+    reachedPages[page] = true;
+    var pageLabel = String(page).padStart(2, "0");
+    var event = {
+      path: "livro-" + lang + "-online-p" + pageLabel,
+      title: (lang === "de" ? "German" : "Portuguese") + " book page " + page,
+      event: true
+    };
+    if (window.goatcounter && typeof window.goatcounter.count === "function") {
+      window.goatcounter.count(event);
+    } else {
+      pending.push(event);
+    }
+    flush();
+    if (typeof window.__diamantinoSendGA4 === "function") {
+      window.__diamantinoSendGA4("book_read_progress_" + lang + "_p" + pageLabel, {
+        language: lang,
+        page_number: page,
+        progress_percent: Math.round(page / Math.max(1, totalPages) * 100),
+        event_category: "book_reading",
+        transport_type: "beacon"
+      });
+    }
+  }
+
+  function checkProgress() {
+    var section = document.querySelector('#root main > section[aria-labelledby="ler-o-livro"]');
+    if (!section) return;
+    var nav = section.querySelector('nav[aria-label="Páginas do livro"]');
+    if (!nav) return;
+    var numberButtons = Array.prototype.slice.call(nav.querySelectorAll("button")).filter(function (button) {
+      return /^\d+$/.test((button.textContent || "").trim());
+    });
+    if (!numberButtons.length) return;
+    var totalPages = Number(numberButtons[numberButtons.length - 1].textContent.trim());
+    var allButton = Array.prototype.slice.call(section.querySelectorAll("button")).find(function (button) {
+      return /ver tudo|alles anzeigen/i.test((button.textContent || "").trim());
+    });
+    var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
+    if (allMode) {
+      Array.prototype.slice.call(section.querySelectorAll(".book-page[data-book-page]")).forEach(function (pageElement) {
+        var rect = pageElement.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.85 && rect.bottom > window.innerHeight * 0.15) {
+          markPageReached(pageElement.getAttribute("data-book-page"), totalPages);
+        }
+      });
+      return;
+    }
+    var currentPageButton = nav.querySelector('button[aria-current="page"]');
+    if (!currentPageButton) return;
+    var currentPage = Number((currentPageButton.textContent || "").trim());
+    var pageElement = section.querySelector('.book-page[data-book-page="' + currentPage + '"]');
+    if (!pageElement) return;
+    var bounds = pageElement.getBoundingClientRect();
+    if (bounds.top < window.innerHeight * 0.85 && bounds.bottom > window.innerHeight * 0.15) {
+      markPageReached(currentPage, totalPages);
+    }
+  }
+
   function markCompleted() {
     var lang = getCurrentLanguage();
     if (completed[lang]) return;
@@ -1509,8 +1604,8 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       pending.push(event);
     }
     flush();
-    if (typeof window.gtag === "function") {
-      window.gtag("event", "book_read_complete_online", {
+    if (typeof window.__diamantinoSendGA4 === "function") {
+      window.__diamantinoSendGA4("book_read_complete_online_" + lang, {
         language: lang,
         event_category: "book_reading",
         transport_type: "beacon"
@@ -1534,23 +1629,37 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
     var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
     if (!allMode && !finalPage) return;
-    var wrapper = section.lastElementChild;
-    var bookContent = wrapper && wrapper.lastElementChild;
-    if (bookContent && bookContent.getBoundingClientRect().bottom <= window.innerHeight + 80) {
-      markCompleted();
-    }
+    // Measure the actual final book page, not a surrounding layout wrapper.
+    // The old wrapper.lastElementChild could resolve to the navigation controls
+    // instead of the final page, causing completion to be missed or mis-timed.
+    var finalBookPage = section.querySelector('.book-page[data-book-page="' + lastPage + '"]');
+    if (!finalBookPage) return;
+    var finalPageBottom = finalBookPage.getBoundingClientRect().bottom;
+    var finalPageReached = finalPageBottom <= window.innerHeight + 80;
+    if (finalPageReached) markCompleted();
   }
 
   var goatScript = document.querySelector("script[data-goatcounter]");
   if (goatScript) goatScript.addEventListener("load", flush);
-  window.addEventListener("load", checkCompletion);
-  window.addEventListener("scroll", checkCompletion, {passive: true});
-  window.addEventListener("resize", checkCompletion);
-  var observer = new MutationObserver(checkCompletion);
-  observer.observe(document.documentElement, {childList: true, subtree: true});
+  window.addEventListener("load", function () { checkCompletion(); checkProgress(); });
+  window.addEventListener("scroll", function () { checkCompletion(); checkProgress(); }, {passive: true});
+  window.addEventListener("resize", function () { checkCompletion(); checkProgress(); });
+  document.addEventListener("click", function (event) {
+    if (event.target && event.target.closest && event.target.closest('nav[aria-label="Páginas do livro"]')) {
+      window.setTimeout(checkProgress, 0);
+    }
+  }, true);
+  var observer = new MutationObserver(function () { checkCompletion(); checkProgress(); });
+  observer.observe(document.documentElement, {
+    childList: true, subtree: true, attributes: true,
+    attributeFilter: ["aria-current", "aria-pressed"]
+  });
   checkCompletion();
+  checkProgress();
 })();
 </script>
+<script data-goatcounter="https://diamantino.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-6KMC9FWBNE"></script>
 <script>
