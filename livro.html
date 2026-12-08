@@ -1533,6 +1533,7 @@ html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro)
   // Event names include language and page number for reliable aggregation.
   var reachedPages = {};
   function markPageReached(pageNumber, totalPages) {
+    var lang = getCurrentLanguage();
     var page = Number(pageNumber);
     if (!Number.isFinite(page) || page < 1 || reachedPages[page]) return;
     reachedPages[page] = true;
