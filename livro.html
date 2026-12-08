@@ -1437,6 +1437,26 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
 (function () {
   var lang = new URLSearchParams(window.location.search).get("idioma") === "de" ? "de" : "pt";
   var pendingEvents = [];
+  var pendingGA4Events = [];
+
+  function sendGA4(name, params) {
+    if (typeof window.gtag === "function") {
+      window.gtag("event", name, params);
+    } else {
+      pendingGA4Events.push({name: name, params: params});
+    }
+  }
+  function flushGA4Events() {
+    if (typeof window.gtag !== "function") return;
+    while (pendingGA4Events.length) {
+      var item = pendingGA4Events.shift();
+      window.gtag("event", item.name, item.params);
+    }
+  }
+  var ga4Script = document.querySelector('script[src*="googletagmanager.com/gtag/js"]');
+  if (ga4Script) ga4Script.addEventListener("load", flushGA4Events);
+  window.addEventListener("load", flushGA4Events);
+  window.__diamantinoSendGA4 = sendGA4;
 
   // Queue events if the asynchronous GoatCounter script has not loaded yet.
   function flushGoatCounterEvents() {
@@ -1458,7 +1478,13 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
   if (goatCounterScript) goatCounterScript.addEventListener("load", flushGoatCounterEvents);
   window.addEventListener("load", flushGoatCounterEvents);
   send("livro-" + lang + "-aberto", lang === "de" ? "German edition opened" : "Portuguese edition opened");
+  sendGA4("book_open_online_" + lang, {
+    language: lang,
+    event_category: "book_reading",
+    transport_type: "beacon"
+  });
   flushGoatCounterEvents();
+  flushGA4Events();
 
   // Observe the short heading, not the entire long reading section.
   var observer = new MutationObserver(function () {
@@ -1467,6 +1493,11 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       var reader = new IntersectionObserver(function (entries) {
         if (entries.some(function (entry) { return entry.isIntersecting; })) {
           send("inicio-leitura-" + lang, lang === "de" ? "German reading section viewed" : "Portuguese reading section viewed");
+          sendGA4("book_read_start_" + lang, {
+            language: lang,
+            event_category: "book_reading",
+            transport_type: "beacon"
+          });
           reader.disconnect();
           observer.disconnect();
         }
@@ -1513,8 +1544,8 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       pending.push(event);
     }
     flush();
-    if (typeof window.gtag === "function") {
-      window.gtag("event", "book_read_progress_" + lang + "_p" + pageLabel, {
+    if (typeof window.__diamantinoSendGA4 === "function") {
+      window.__diamantinoSendGA4("book_read_progress_" + lang + "_p" + pageLabel, {
         language: lang,
         page_number: page,
         progress_percent: Math.round(page / Math.max(1, totalPages) * 100),
@@ -1573,8 +1604,8 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
       pending.push(event);
     }
     flush();
-    if (typeof window.gtag === "function") {
-      window.gtag("event", "book_read_complete_online", {
+    if (typeof window.__diamantinoSendGA4 === "function") {
+      window.__diamantinoSendGA4("book_read_complete_online_" + lang, {
         language: lang,
         event_category: "book_reading",
         transport_type: "beacon"
