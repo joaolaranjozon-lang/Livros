@@ -228,16 +228,18 @@ module.exports = async function handler(req, res) {
     const countries = await goatStats("locations", gcParams);
 
     const token = await googleToken();
-    const [totals, daily, sources, gaCampaigns, campaignEvents, countriesGa, cityCountry, live] = await Promise.all([
+    const [totals, daily, sources, gaCampaigns, campaignEvents, countriesGa, cityCountry, live, readingEvents] = await Promise.all([
       gaReport(token, [], ["sessions", "activeUsers", "screenPageViews", "eventCount"], start, today),
       gaReport(token, ["date"], ["sessions", "activeUsers", "screenPageViews"], start, today),
       gaReport(token, ["sessionSource"], ["sessions"], start, today),
       gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "landingPagePlusQueryString"], ["sessions"], start, today),
-      // Associa visualizações e cliques nos botões de leitura à origem e à campanha da sessão.
+      // Campaign attribution for traffic and book actions.
       gaReport(token, ["sessionSource", "sessionMedium", "sessionCampaignName", "eventName"], ["eventCount", "totalUsers"], start, today),
       gaReport(token, ["country"], ["activeUsers", "sessions"], start, today),
       gaReport(token, ["country", "city"], ["activeUsers", "sessions"], start, today),
-      gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true)
+      gaReport(token, ["unifiedScreenName", "country"], ["activeUsers"], start, today, true),
+      // Event-only breakdown: totalUsers is not summed across source/campaign rows.
+      gaReport(token, ["eventName"], ["eventCount", "totalUsers"], start, today)
     ]);
 
     const metrics = totals.rows?.[0]?.metricValues || [];
@@ -284,9 +286,50 @@ module.exports = async function handler(req, res) {
 
     const sourceRows = rows(sources, ["name"], ["sessions"]);
     const sourceReconciliation = reconcileSourceSessions(sourceRows, ga.sessions);
+    const gaReadingEvents = rows(readingEvents, ["eventName"], ["eventCount", "totalUsers"]);
+    const gaEventMap = new Map(gaReadingEvents.map(item => [item.eventName, item]));
+    const gaEvent = name => {
+      const item = gaEventMap.get(name);
+      return item ? { ...item, observed: true } : { eventName: name, eventCount: 0, totalUsers: 0, observed: false };
+    };
+    const goatEvent = name => {
+      const item = eventRows.find(row => row.name === name);
+      return { visitors: Number(item?.count || 0), observed: !!item };
+    };
+    const goatAuthorPage = pageRows.find(row => /^\/Livros\/?$|^\/Livros\/index\.html$/i.test(row.name));
+    const readingProgressRows = eventRows.map(row => {
+      const match = String(row.name || "").match(/^livro-(pt|de)-online-p(\d{2})$/i);
+      return match ? { language: match[1].toLowerCase(), page: Number(match[2]), visitors: Number(row.count || 0) } : null;
+    }).filter(Boolean).sort((a,b) => a.language.localeCompare(b.language) || a.page-b.page);
+    const gaProgressRows = gaReadingEvents.map(row => {
+      const match = String(row.eventName || "").match(/^book_read_progress_(pt|de)_p(\d{2})$/i);
+      return match ? { language: match[1].toLowerCase(), page: Number(match[2]), events: row.eventCount, users: row.totalUsers } : null;
+    }).filter(Boolean).sort((a,b) => a.language.localeCompare(b.language) || a.page-b.page);
+    const reading = {
+      goatcounter: {
+        authorPageVisitors: Number(goatAuthorPage?.count || 0),
+        onlineOpens: { pt: goatEvent("livro-pt-aberto"), de: goatEvent("livro-de-aberto") },
+        starts: { pt: goatEvent("inicio-leitura-pt"), de: goatEvent("inicio-leitura-de") },
+        completions: { pt: goatEvent("livro-pt-online-fim"), de: goatEvent("livro-de-online-fim") },
+        pdfClicks: { pt: goatEvent("pdf-clique-pt"), de: goatEvent("pdf-clique-de") },
+        progressByPage: readingProgressRows
+      },
+      ga4: {
+        onlineOpens: { pt: gaEvent("book_open_online_pt"), de: gaEvent("book_open_online_de") },
+        starts: { pt: gaEvent("book_read_start_pt"), de: gaEvent("book_read_start_de") },
+        completions: { pt: gaEvent("book_read_complete_online_pt"), de: gaEvent("book_read_complete_online_de") },
+        pdfClicks: { pt: gaEvent("book_click_pdf_pt"), de: gaEvent("book_click_pdf_de") },
+        progressByPage: gaProgressRows
+      },
+      definitions: {
+        goatcounter: "Visitantes associados a cada evento/caminho; não são utilizadores únicos globais.",
+        ga4: "Contagem de eventos e utilizadores por nome de evento; utilizadores não devem ser somados entre páginas."
+      }
+    };
     const payload = {
       generated_at: new Date().toISOString(),
       period: { start, end: today },
+      reading,
       goatcounter: {
         // GoatCounter reports visitor counts, not raw pageview or event totals.
         visitors: goatVisitors, eventVisitors: goatEventVisitors, total: goatVisitors,

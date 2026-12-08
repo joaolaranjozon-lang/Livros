@@ -36,6 +36,13 @@ main{max-width:1280px;margin:auto;padding:24px}.toolbar{display:flex;justify-con
 <div class="card"><div class="metric-label">Utilizadores ativos</div><div class="metric" id="users">—</div><div class="hint">Google Analytics 4</div></div>
 <div class="card"><div class="metric-label">Visitantes · GoatCounter</div><div class="metric" id="events">—</div><div class="hint" id="eventsHint">Contagem da API; inclui eventos e não equivale a pageviews</div></div>
 </section>
+<section class="section two" aria-label="Percurso de leitura">
+<div class="card"><h2>Percurso de leitura · Português</h2><div id="readingPt" class="empty">À espera dos dados.</div></div>
+<div class="card"><h2>Percurso de leitura · Alemão</h2><div id="readingDe" class="empty">À espera dos dados.</div></div>
+</section>
+<section class="section">
+<div class="card"><h2>Progresso por página</h2><div id="readingProgress" class="empty">À espera dos dados de leitura.</div><p class="hint">GoatCounter apresenta visitantes associados a cada página alcançada; GA4 apresenta eventos e utilizadores por página. São unidades diferentes e ficam separadas.</p></div>
+</section>
 <section class="section three">
 <div class="card"><h2>Visitantes por página</h2><div id="pages" class="empty">Sem dados carregados.</div></div>
 
@@ -239,8 +246,49 @@ function table(target,rows,keys){
  target.innerHTML='<table class="table"><thead><tr>'+keys.map(k=>'<th>'+esc(k.label)+'</th>').join("")+'</tr></thead><tbody>'+rows.slice(0,8).map(r=>'<tr>'+keys.map(k=>'<td>'+esc(k.format?r[k.key]===undefined?"—":k.format(r[k.key]):r[k.key]??"—")+'</td>').join("")+'</tr>').join("")+'</tbody></table>';
 }
 function setStatus(ok,msg){el("statusDot").className="dot "+(ok?"ok":"bad");el("statusText").textContent=msg}
+function renderReadingFunnel(reading){
+ const gc=reading?.goatcounter||{},ga=reading?.ga4||{};
+ function eventCell(item,key){
+  if(!item||!item.observed)return "—";
+  return key==="users"?fmt(item.totalUsers):fmt(item.eventCount);
+ }
+ function renderLanguage(target,lang){
+  const gOpen=gc.onlineOpens?.[lang]||{},aOpen=ga.onlineOpens?.[lang]||{};
+  const gStart=gc.starts?.[lang]||{},aStart=ga.starts?.[lang]||{};
+  const gDone=gc.completions?.[lang]||{},aDone=ga.completions?.[lang]||{};
+  const gPdf=gc.pdfClicks?.[lang]||{},aPdf=ga.pdfClicks?.[lang]||{};
+  const rows=[
+   ["Abertura do livro online",gOpen.visitors,aOpen,"event"],
+   ["Início da leitura",gStart.visitors,aStart,"event"],
+   ["Leitura concluída",gDone.visitors,aDone,"event"],
+   ["Clique para abrir PDF",gPdf.visitors,aPdf,"event"]
+  ];
+  target.innerHTML='<table class="table"><thead><tr><th>Etapa</th><th>GoatCounter<br><span class="hint">visitantes</span></th><th>GA4<br><span class="hint">eventos · utilizadores</span></th></tr></thead><tbody>'+
+   rows.map(row=>'<tr><td>'+row[0]+'</td><td>'+fmt(row[1])+'</td><td>'+(row[2].observed?fmt(row[2].eventCount)+' · '+fmt(row[2].totalUsers):'—')+'</td></tr>').join('')+
+   '</tbody></table><p class="hint">— significa que a plataforma ainda não devolveu esse evento no período. Os visitantes de GoatCounter não são utilizadores únicos globais.</p>';
+ }
+ renderLanguage(el("readingPt"),"pt");
+ renderLanguage(el("readingDe"),"de");
+ const gcRows=gc.progressByPage||[],gaRows=ga.progressByPage||[];
+ const keys=new Map();
+ for(const item of gcRows)keys.set(item.language+":"+item.page,{language:item.language,page:item.page,gc:item.visitors,gaEvents:null,gaUsers:null});
+ for(const item of gaRows){
+  const key=item.language+":"+item.page;
+  const row=keys.get(key)||{language:item.language,page:item.page,gc:null,gaEvents:null,gaUsers:null};
+  row.gaEvents=item.events;row.gaUsers=item.users;keys.set(key,row);
+ }
+ const rows=Array.from(keys.values()).sort((a,b)=>a.language.localeCompare(b.language)||a.page-b.page);
+ if(!rows.length){
+  el("readingProgress").innerHTML='<div class="empty">Ainda não existem registos de progresso por página neste período. A medição começa a acumular dados após a publicação da instrumentação; não é retroativa.</div>';
+ }else{
+  el("readingProgress").innerHTML='<table class="table"><thead><tr><th>Idioma</th><th>Página alcançada</th><th>GoatCounter<br><span class="hint">visitantes</span></th><th>GA4<br><span class="hint">eventos · utilizadores</span></th></tr></thead><tbody>'+
+   rows.map(row=>'<tr><td>'+(row.language==="pt"?"Português":"Alemão")+'</td><td>'+row.page+' / 13 · '+Math.round(row.page/13*100)+'%</td><td>'+(row.gc===null?"—":fmt(row.gc))+'</td><td>'+(row.gaEvents===null?"—":fmt(row.gaEvents)+' · '+fmt(row.gaUsers))+'</td></tr>').join('')+
+   '</tbody></table>';
+ }
+}
 function render(d){
  const g=d.goatcounter||{},a=d.ga4||{},r=d.reconciliation||{};
+ renderReadingFunnel(d.reading);
  el("pageviews").textContent=fmt(a.pageviews);el("sessions").textContent=fmt(a.sessions);el("users").textContent=fmt(a.activeUsers);el("events").textContent=fmt(g.visitors);el("eventsHint").textContent=fmt(g.eventVisitors||0)+" visitantes associados a eventos · não é uma contagem de pageviews";
  el("periodLabel").textContent=(d.period?.start||"")+" — "+(d.period?.end||"")+" · Europe/Berlin";
  trend(a.daily);listBars(el("sources"),a.sources||g.sources,"sessions");
