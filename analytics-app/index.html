@@ -283,7 +283,7 @@ function renderReadingFunnel(reading){
   el("readingProgress").innerHTML='<div class="empty">Ainda não existem registos de progresso por página neste período. A medição começa a acumular dados após a publicação da instrumentação; não é retroativa.</div>';
  }else{
   el("readingProgress").innerHTML='<table class="table"><thead><tr><th>Idioma</th><th>Página alcançada</th><th>GoatCounter<br><span class="hint">visitantes</span></th><th>GA4<br><span class="hint">eventos · utilizadores</span></th></tr></thead><tbody>'+
-   rows.map(row=>'<tr><td>'+(row.language==="pt"?"Português":"Alemão")+'</td><td>'+row.page+' / '+totalBookPages+' · '+Math.round(row.page/totalBookPages*100)+'%'+'%</td><td>'+(row.gc===null?"—":fmt(row.gc))+'</td><td>'+(row.gaEvents===null?"—":fmt(row.gaEvents)+' · '+fmt(row.gaUsers))+'</td></tr>').join('')+
+   rows.map(row=>'<tr><td>'+(row.language==="pt"?"Português":"Alemão")+'</td><td>'+row.page+' / '+totalBookPages+' · '+Math.round(row.page/totalBookPages*100)+'%</td><td>'+(row.gc===null?"—":fmt(row.gc))+'</td><td>'+(row.gaEvents===null?"—":fmt(row.gaEvents)+' · '+fmt(row.gaUsers))+'</td></tr>').join('')+
    '</tbody></table>';
  }
 }
