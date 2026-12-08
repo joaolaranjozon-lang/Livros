@@ -1459,6 +1459,7 @@ html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro)
       return {source:"direct",campaign:"(not set)",medium:"(none)"};
     }
   }
+  window.__diamantinoGetCampaignAttribution = getCampaignAttribution;
   function sendGA4(name, params) {
     var attribution = getCampaignAttribution();
     params = Object.assign({}, params || {}, {
@@ -1551,6 +1552,10 @@ html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro)
     return heading && /das vollständige buch lesen/i.test(heading.textContent) ? "de" : "pt";
   }
   var pending = [];
+  function campaignLabel() {
+    var a = typeof window.__diamantinoGetCampaignAttribution === "function" ? window.__diamantinoGetCampaignAttribution() : {source:"direct",campaign:"(not set)"};
+    return " | Source: " + a.source + " | Campaign: " + a.campaign;
+  }
 
   function flush() {
     if (!window.goatcounter || typeof window.goatcounter.count !== "function") return;
@@ -1567,7 +1572,7 @@ html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro)
     var pageLabel = String(page).padStart(2, "0");
     var event = {
       path: "livro-" + lang + "-online-p" + pageLabel,
-      title: (lang === "de" ? "German" : lang === "fr" ? "French" : "Portuguese") + " book page " + page,
+      title: (lang === "de" ? "German" : lang === "fr" ? "French" : "Portuguese") + " book page " + page + campaignLabel(),
       event: true
     };
     if (window.goatcounter && typeof window.goatcounter.count === "function") {
@@ -1627,7 +1632,7 @@ html.modo-leitura-de,html.modo-leitura-fr #root main > section:has(#ler-o-livro)
     completed[lang] = true;
     var event = {
       path: "livro-" + lang + "-online-fim",
-      title: lang === "de" ? "German online book reached the end" : lang === "fr" ? "French online book reached the end" : "Portuguese online book reached the end",
+      title: (lang === "de" ? "German online book reached the end" : lang === "fr" ? "French online book reached the end" : "Portuguese online book reached the end") + campaignLabel(),
       event: true
     };
     if (window.goatcounter && typeof window.goatcounter.count === "function") {
