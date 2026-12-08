@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ouverture du livre en français…</title>
+<meta name="robots" content="noindex,nofollow">
+<script data-goatcounter="https://diamantino.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6KMC9FWBNE"></script>
+<script>
+window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}
+gtag('js',new Date());gtag('config','G-6KMC9FWBNE',{send_page_view:false});
+</script>
+</head>
+<body style="font-family:Arial,sans-serif;background:#11100e;color:#e8dfd0;padding:2rem;line-height:1.6">
+<p>Ouverture de <strong>Je n’ai pas encore fini d’être</strong>…</p>
+<p>Si le PDF ne s’ouvre pas automatiquement, <a style="color:#d6b77d" href="https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/view?usp=drivesdk">ouvrir le PDF français ici</a>.</p>
+<script>
+(function(){
+ var destination="https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/view?usp=drivesdk";
+ var params=new URLSearchParams(location.search),sent=false,pending=[];
+ function flush(){if(!window.goatcounter||typeof window.goatcounter.count!=="function")return;while(pending.length)window.goatcounter.count(pending.shift());}
+ function track(){
+  if(sent||params.get("from")==="author")return;sent=true;
+  var attribution={source:"direct",campaign:"(not set)",medium:"(none)"};
+  try{var raw=sessionStorage.getItem("diamantino_campaign_attribution");if(raw)attribution=Object.assign(attribution,JSON.parse(raw));}catch(e){}
+  var title="Clique para abrir o PDF em francês | Origem: "+attribution.source+" | Campanha: "+attribution.campaign;
+  var event={path:"pdf-clique-fr",title:title,event:true};
+  if(window.goatcounter&&typeof window.goatcounter.count==="function")window.goatcounter.count(event);else pending.push(event);
+  if(typeof window.gtag==="function")window.gtag("event","book_click_pdf_fr",{language:"fr",campaign_source:attribution.source,campaign_name:attribution.campaign,campaign_medium:attribution.medium,event_category:"book",transport_type:"beacon"});
+ }
+ function redirect(){location.replace(destination);}
+ var gc=document.querySelector("script[data-goatcounter]");if(gc)gc.addEventListener("load",flush);
+ track();
+ var link=document.querySelector("a[href]");if(link)link.addEventListener("click",function(e){e.preventDefault();track();setTimeout(redirect,300);});
+ window.addEventListener("load",function(){setTimeout(redirect,900);});
+ setTimeout(redirect,3000);
+})();
+</script>
+</body>
+</html>
