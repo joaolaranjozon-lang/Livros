@@ -1583,10 +1583,10 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) > div > div > div.fl
     var currentPage = Number((currentPageButton.textContent || "").trim());
     var pageElement = section.querySelector('.book-page[data-book-page="' + currentPage + '"]');
     if (!pageElement) return;
-    var bounds = pageElement.getBoundingClientRect();
-    if (bounds.top < window.innerHeight * 0.85 && bounds.bottom > window.innerHeight * 0.15) {
-      markPageReached(currentPage, totalPages);
-    }
+    // The active pagination button means the reader selected this page.
+    // Do not require viewport intersection: long pages and fast page navigation
+    // can otherwise prevent a valid page-progress event from being recorded.
+    markPageReached(currentPage, totalPages);
   }
 
   function markCompleted() {
