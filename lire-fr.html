@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-6KMC9FWBNE"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-6KMC9FWBNE', {send_page_view: false});
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ouverture du livre en français…</title>
+<meta name="robots" content="noindex,nofollow">
+<script data-goatcounter="https://diamantino.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script>
+</head>
+<body>
+<p>Ouverture de <strong>Je n’ai pas encore fini d’être</strong>…</p>
+<p>Si le livre ne s’ouvre pas automatiquement, <a href="https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/view?usp=drivesdk">cliquez ici</a>.</p>
+<script>
+(function () {
+  var destination = "https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/view?usp=drivesdk";
+  var sent = false;
+  var pending = [];
+  var eventPath = "pdf-clique-fr";
+  var eventTitle = "Clique pour ouvrir le PDF en français";
+
+  function flush() {
+    if (!window.goatcounter || typeof window.goatcounter.count !== "function") return;
+    while (pending.length) window.goatcounter.count(pending.shift());
+  }
+  function trackOpen() {
+    if (sent || new URLSearchParams(window.location.search).get("from") === "author") return;
+    sent = true;
+    var event = {path: eventPath, title: eventTitle, event: true};
+    if (window.goatcounter && typeof window.goatcounter.count === "function") {
+      window.goatcounter.count(event);
+    } else {
+      pending.push(event);
+    }
+    if (typeof window.gtag === "function") {
+      window.gtag("event", "book_click_pdf_fr", {
+        language: "fr",
+        transport_type: "beacon"
+      });
+    }
+  }
+  function redirect() {
+    window.location.replace(destination);
+  }
+
+  var goatScript = document.querySelector("script[data-goatcounter]");
+  if (goatScript) goatScript.addEventListener("load", flush);
+  var params = new URLSearchParams(window.location.search);
+  if (params.get("from") !== "author") trackOpen();
+
+  var fallback = document.querySelector("a[href]");
+  if (fallback) {
+    fallback.addEventListener("click", function (event) {
+      event.preventDefault();
+      trackOpen();
+      window.setTimeout(redirect, 900);
+    });
+  }
+
+  window.addEventListener("load", function () {
+    window.setTimeout(redirect, 1300);
+  });
+  window.setTimeout(redirect, 3500);
+})();
+</script>
+</body>
+</html>
