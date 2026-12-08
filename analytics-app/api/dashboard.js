@@ -288,7 +288,10 @@ module.exports = async function handler(req, res) {
     const sourceReconciliation = reconcileSourceSessions(sourceRows, ga.sessions);
     const gaReadingEvents = rows(readingEvents, ["eventName"], ["eventCount", "totalUsers"]);
     const gaEventMap = new Map(gaReadingEvents.map(item => [item.eventName, item]));
-    const gaEvent = name => gaEventMap.get(name) || { eventName: name, eventCount: 0, totalUsers: 0, observed: false };
+    const gaEvent = name => {
+      const item = gaEventMap.get(name);
+      return item ? { ...item, observed: true } : { eventName: name, eventCount: 0, totalUsers: 0, observed: false };
+    };
     const goatEvent = name => {
       const item = eventRows.find(row => row.name === name);
       return { visitors: Number(item?.count || 0), observed: !!item };
