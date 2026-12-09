@@ -1612,7 +1612,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) nav[aria-label="Pág
     if (!numberButtons.length) return;
     var totalPages = Number(numberButtons[numberButtons.length - 1].textContent.trim());
     var allButton = Array.prototype.slice.call(section.querySelectorAll("button")).find(function (button) {
-      return /ver tudo|alles anzeigen/i.test((button.textContent || "").trim());
+      return /ver tudo|alles anzeigen|tout afficher/i.test((button.textContent || "").trim());
     });
     var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
     if (allMode) {
@@ -1670,7 +1670,7 @@ html.modo-leitura-de #root main > section:has(#ler-o-livro) nav[aria-label="Pág
     var lastPage = Number(numberButtons[numberButtons.length - 1].textContent.trim());
     var currentPageButton = nav.querySelector('button[aria-current="page"]');
     var allButton = Array.prototype.slice.call(section.querySelectorAll("button")).find(function (button) {
-      return /ver tudo|alles anzeigen/i.test((button.textContent || "").trim());
+      return /ver tudo|alles anzeigen|tout afficher/i.test((button.textContent || "").trim());
     });
     var allMode = !!allButton && allButton.getAttribute("aria-pressed") === "true";
     var finalPage = !!currentPageButton && Number(currentPageButton.textContent.trim()) === lastPage;
