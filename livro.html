@@ -2246,7 +2246,545 @@ Ich bin kein Mann, der alles gewonnen hat. Ich bin ein Mann, der weiterhin versu
 
 Ich bin noch nicht fertig geworden.
 
-Danke, dass du bis hierher gelesen hast.`];function Ac({label:e}){return x("div",{className:"flex items-center gap-3",children:[w("span",{className:"h-px w-8 bg-[var(--gold)]","aria-hidden":"true"}),w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:e})]})}function Vc({text:e,pageNumber:n,lang:t,headingId:r,totalPages:o}){const lines=e.split("\n").map(v=>v.trim()).filter(Boolean),eyebrow=lines[0],subtitle=lines[1],title=lines.slice(2,5).join("\n"),description=lines.slice(5,7).join(" "),author=lines[7],tagline=lines[8];if(n===1)return x("article",{"aria-labelledby":r,className:"flex min-h-[68vh] flex-col border-t border-[var(--line)] px-2 pt-8 pb-6 sm:pt-12",children:[w("p",{className:"text-center text-[12px] font-bold uppercase tracking-[0.22em] text-[var(--muted)] sm:text-[13px]",children:eyebrow}),w("p",{className:"mt-6 text-center text-[12px] font-semibold uppercase tracking-[0.12em] leading-relaxed text-[var(--muted)] sm:mt-8 sm:text-[13px]",children:subtitle}),w("h2",{id:r,className:"serif mt-16 box-border w-full max-w-full px-1 whitespace-pre-line text-center font-semibold sm:mt-20",style:{fontSize:"clamp(2.9rem,11.5vw,8rem)",lineHeight:"0.84",letterSpacing:"-0.045em",fontWeight:600,overflowWrap:"normal"},children:title}),w("p",{className:"serif mx-auto mt-10 max-w-[620px] whitespace-pre-line text-center text-[18px] italic leading-relaxed text-[var(--ink)] sm:text-[20px]",children:description}),w("p",{className:"mt-auto pt-10 text-center text-[12px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]",children:author}),w("p",{className:"mt-3 text-center text-[12px] font-bold uppercase tracking-[0.16em] text-[var(--muted)] sm:text-[13px]",children:tagline})]});return x("article",{"aria-labelledby":r,className:"book-page flex min-h-[68vh] flex-col border-t border-[var(--line)] pt-3 first:border-t-0","data-book-page":n,children:[w("div",{lang:t==="pt"?"pt":"de",className:"book-copy serif whitespace-pre-line text-[19px] leading-[1.85] text-[var(--ink)] [overflow-wrap:anywhere] sm:text-[21px] sm:leading-[1.9]",children:e.split("\n").map((line,i)=>line.trim()?w("span",{"data-line-kind":/^(SUMÁRIO|INHALTSVERZEICHNIS|INHALT)$/i.test(line.trim())?"toc-title":/^(PARTE\s+[IVX]+|TEIL\s+[IVX]+)\b/i.test(line.trim())?"toc-part":/^\d+\s+/.test(line.trim())?"toc-entry":/^(DEDICATÓRIA|WIDMUNG)$/i.test(line.trim())?"toc-dedication":/^(PRÓLOGO|EPÍLOGO|PROLOG|EPILOG)$/i.test(line.trim())?"section-title":"body-line",className:["Ainda não terminei de ser","Ich bin noch nicht fertig geworden"].includes(line.trim())?"block text-center":/^(PRÓLOGO|PARTE\s+[IVX]+|CAPÍTULO\s+\d+|EPÍLOGO|DEDICATÓRIA|PROLOG|TEIL\s+[IVX]+|KAPITEL\s+\d+|EPILOG|WIDMUNG)$/i.test(line.trim())?"block text-center font-bold uppercase tracking-[0.18em]":"block",children:line}):w("span",{className:i>0&&["Ainda não terminei de ser","Ich bin noch nicht fertig geworden"].includes(e.split("\n")[i-1].trim())?"block h-[5em]":"block h-[1.25em]","aria-hidden":!0})),}),w("h3",{id:r,className:"mt-auto pt-2 pb-1 text-center text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--muted)]",children:t==="de"?[n-1," von ",o-1]:[n-1," de ",o-1]}),n===o&&w("p",{className:"pt-4 font-semibold tracking-[0.08em]",style:{textAlign:"right"},children:"Diamantino"})]})}function qu(){let[e,n]=Ye.useState(()=>new URLSearchParams(window.location.search).get("idioma")==="de"?"de":new URLSearchParams(window.location.search).get("idioma")==="fr"?"fr":"pt"),[t,r]=Ye.useState("pt"),[l,o]=Ye.useState(1),[u,i]=Ye.useState(()=>{const q=new URLSearchParams(window.location.search).get("idioma");return q==="pt"||q==="de"?"all":"page"}),s=Ye.default.useRef(null),f=Ye.useMemo(()=>e==="pt"?Cm:_m,[e]),m=f.length,p=Math.min(Math.max(l,1),m),h=f[p-1]??"",g=(L)=>{i("page"),o(Math.min(Math.max(L,1),m)),s.current?.scrollIntoView({behavior:"smooth",block:"start"})},S=(L)=>{n(L),i("page"),s.current?.scrollIntoView({behavior:"smooth",block:"start"})};if(e==="fr")return w("div",{ "data-safe-area-inset-root":!0,style:Sm,className:"min-h-screen bg-[var(--paper)] text-[var(--ink)]",children:x("main",{className:"mx-auto w-full max-w-[1160px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pb-28",children:[w("header",{className:"border-b border-[var(--line)] pb-10 text-center sm:pb-14",children:w("h1",{className:"serif text-[clamp(3.4rem,11vw,8.5rem)] font-medium tracking-[-0.02em]",children:"Diamantino"})}),x("section",{"aria-labelledby":"ler-o-livro",className:"mt-12 border-t border-[var(--line)] pt-12 sm:mt-16 sm:pt-16",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",children:[w("h2",{id:"ler-o-livro",className:"serif text-[clamp(2rem,5vw,3.4rem)] font-medium leading-[1.05]",children:"Lire le livre complet"}),w("p",{className:"max-w-[420px] text-[15px] leading-relaxed text-[var(--muted)]",children:"Je n’ai pas encore fini d’être — édition française intégrale, 14 pages."})]}),x("div",{ref:s,className:"mt-8",children:[x("div",{role:"group","aria-label":"Langue du livre",className:"inline-flex w-full max-w-[420px] rounded-full border border-[var(--line)] bg-[var(--surface)] p-1.5",children:[w("button",{type:"button",onClick:()=>S("pt"),className:"flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold text-[var(--muted)]",children:"Português"}),w("button",{type:"button",onClick:()=>S("de"),className:"flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold text-[var(--muted)]",children:"Deutsch"}),w("button",{type:"button",onClick:()=>S("fr"),"aria-pressed":!0,className:"flex-1 rounded-full bg-[var(--ink)] px-5 py-2.5 text-[14px] font-bold text-[var(--paper)]",children:"Français"})]}),x("div",{className:"mt-6 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-6",children:[x("nav",{"aria-label":"Páginas do livro",className:"flex flex-col gap-4",children:[x("div",{className:"flex flex-wrap items-center justify-between gap-3",children:[w("p",{"aria-live":"polite",className:"text-[15px] font-bold",children:"Page "+p+" sur 14"}),x("div",{className:"flex gap-2",children:[w("button",{type:"button",onClick:()=>g(p-1),disabled:p<=1,className:"rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[13px] font-bold disabled:opacity-40",children:"← Précédente"}),w("button",{type:"button",onClick:()=>g(p+1),disabled:p>=14,className:"rounded-full bg-[var(--ink)] px-4 py-2 text-[13px] font-bold text-[var(--paper)] disabled:opacity-40",children:"Suivante →"})]})]}),w("div",{className:"flex flex-wrap gap-2",children:Array.from({length:14},(_,c)=>{let a=c+1;return w("button",{type:"button",onClick:()=>g(a),"aria-label":"Aller à la page "+a,"aria-current":p===a?"page":void 0,className:"min-h-[40px] min-w-[40px] rounded-full border border-[var(--line)] px-2 text-[14px] font-bold "+(p===a?"bg-[var(--ink)] text-[var(--paper)]":"bg-[var(--paper)] text-[var(--ink)]"),children:a},"fr-"+a)})})]}),x("article",{lang:"fr",className:"book-page mt-6 overflow-hidden rounded-[4px] border border-[var(--line)] bg-white p-2 sm:p-4","data-book-page":p,children:[w("iframe",{title:"Livre en français — page "+p,src:"https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/preview#page="+p,loading:"lazy",allow:"autoplay",className:"w-full border-0",style:{height:"min(78vh,980px)",minHeight:"560px",background:"#fff"}}),w("h3",{id:"pagina-atual",className:"pt-3 text-center text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--muted)]",children:["Page ",p," sur 14"]})]})]}),x("p",{className:"mt-5 text-center text-[13px] text-[var(--muted)]",children:[w("a",{href:"https://drive.google.com/file/d/1N185HVxl1i06Bxelw4klEf4oOg3prc7a/view?usp=drivesdk",target:"_blank",rel:"noopener noreferrer",className:"underline",children:"Ouvrir le PDF original"})]})]})]})]})});return w("div",{"data-safe-area-inset-root":!0,style:Sm,className:"min-h-screen bg-[var(--paper)] text-[var(--ink)]",children:x("main",{className:"mx-auto w-full max-w-[1160px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pb-28",children:[w("header",{className:"border-b border-[var(--line)] pb-10 text-center sm:pb-14",children:w("h1",{className:"serif text-[clamp(3.4rem,11vw,8.5rem)] font-medium tracking-[-0.02em]",children:"Diamantino"})}),x("section",{"aria-labelledby":"sobre-o-livro",className:"pt-12 sm:pt-16",children:[x("div",{className:"mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between",children:[w("h2",{id:"sobre-o-livro",className:"serif text-[clamp(2rem,5vw,3.4rem)] font-medium",children:"Sobre o livro"}),w("p",{className:"max-w-[420px] text-[15px] leading-relaxed text-[var(--muted)]",children:e==="de"?"Die portugiesische und deutsche Ausgabe. Die französische Ausgabe ist auf der Autorenseite verfügbar.":"Edições portuguesa e alemã. A edição francesa está disponível na página do autor."})]}),x("div",{className:"grid items-stretch gap-5 lg:grid-cols-2 lg:gap-6",children:[w("article",{className:"flex flex-col overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface)]",children:x("div",{className:"grid gap-0",children:[x("div",{className:"flex flex-col p-6 sm:p-7",children:[w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:"Edição portuguesa"}),w("blockquote",{className:"mt-5 border-l-2 border-[var(--gold)] pl-4",children:w("p",{className:"serif text-[19px] italic leading-snug",children:"“Ainda não terminei de ser. E talvez seja essa a parte mais verdadeira de mim: a de continuar.”"})})]})]})}),w("article",{className:"flex flex-col overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface)]",children:x("div",{className:"grid gap-0 sm:grid-cols-[180px_1fr]",children:[x("div",{className:"flex flex-col p-6 sm:p-7",children:[w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:"Deutsche Ausgabe"}),w("blockquote",{className:"mt-5 border-l-2 border-[var(--gold)] pl-4",children:w("p",{lang:"de",className:"serif text-[19px] italic leading-snug",children:"“Ich bin noch nicht fertig damit, zu werden, wer ich bin. Und vielleicht ist genau das der wahrhaftigste Teil von mir: dass ich weitermache.”"})})]})]})})]})]}),x("section",{"aria-labelledby":"ler-o-livro",className:"mt-16 border-t border-[var(--line)] pt-12 sm:mt-20 sm:pt-16",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",children:[w("h2",{id:"ler-o-livro",className:"serif text-[clamp(2rem,5vw,3.4rem)] font-medium leading-[1.05]",children:e==="pt"?"Ler o livro completo":e==="de"?"Das vollständige Buch lesen":"Lire le livre complet"}),w("p",{className:"max-w-[420px] text-[15px] leading-relaxed text-[var(--muted)]",children:e==="pt"?"Ainda Não Terminei de Ser — texto integral, página a página.":e==="de"?"Ich bin noch nicht fertig geworden — vollständiger Text, Seite für Seite.":"Je n’ai pas encore fini d’être — texte intégral, page par page."})]}),x("div",{ref:s,className:"mt-10",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",children:[x("div",{role:"group","aria-label":"Idioma do livro",className:"inline-flex w-full max-w-[420px] rounded-full border border-[var(--line)] bg-[var(--surface)] p-1.5",children:[w("button",{type:"button",onClick:()=>S("pt"),"aria-pressed":e==="pt",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="pt"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Português"}),w("button",{type:"button",onClick:()=>S("de"),"aria-pressed":e==="de",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="de"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Deutsch"}),w("button",{type:"button",onClick:()=>S("fr"),"aria-pressed":e==="fr",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="fr"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Français"})]}),x("div",{className:"flex items-center gap-2",children:[w("button",{type:"button",onClick:()=>i("page"),"aria-pressed":u==="page",className:`rounded-full border px-4 py-2 text-[13px] font-bold ${u==="page"?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`,children:e==="de"?"Eine Seite":"Uma página"}),w("button",{type:"button",onClick:()=>{i("all"),s.current?.scrollIntoView({behavior:"smooth",block:"start"})},"aria-pressed":u==="all",className:`rounded-full border px-4 py-2 text-[13px] font-bold ${u==="all"?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`,children:e==="de"?"Alles anzeigen":"Ver tudo"})]})]}),x("nav",{"aria-label":"Páginas do livro",className:"mt-8 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",children:[w("p",{"aria-live":"polite",className:"text-[15px] font-bold",children:u==="all"?(e==="de"?"Alle":"Todas"):p===1?(e==="de"?"Cover":"Capa"):`${p-1} ${e==="de"?"von":"de"} ${m-1}`}),x("div",{className:"flex items-center gap-2",children:[w("button",{type:"button",onClick:()=>g(p-1),disabled:u==="all"||p<=1,className:"rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"← Zurück":"← Anterior"}),w("button",{type:"button",onClick:()=>g(p+1),disabled:u==="all"||p>=m,className:"rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"Weiter →":"Seguinte →"})]})]}),w("div",{className:"mt-4 flex flex-wrap gap-2",children:f.map((L,c)=>{let a=c+1,d=u==="page"&&a===p;return w("button",{type:"button",onClick:()=>g(a),"aria-label":`Zur Seite ${a} wechseln`,"aria-current":d?"page":void 0,className:`min-h-[40px] min-w-[40px] rounded-full border px-2 text-[14px] font-bold transition-colors ${d?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]"}`,children:a},`${e}-${a}`)})})]}),x("div",{className:"mt-6 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-5 py-9 sm:px-10 sm:py-12 lg:px-14",children:[u==="page"?w(Vc,{text:h,pageNumber:p,lang:e,headingId:"pagina-atual",totalPages:m}):w("div",{className:"space-y-14",children:f.map((L,c)=>w(Vc,{text:L,pageNumber:c+1,lang:e,headingId:`pagina-${c+1}`,totalPages:m},`${e}-all-${c+1}`))}),u==="page"&&x("div",{className:"mt-12 flex flex-col gap-3 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between",children:[w("button",{type:"button",onClick:()=>g(p-1),disabled:p<=1,className:"rounded-full border border-[var(--line)] px-5 py-2.5 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"← Zurück":"← Anterior"}),x("p",{className:"order-first text-center text-[13px] font-semibold text-[var(--muted)] sm:order-none",children:p===1?(e==="de"?"Cover":"Capa"):[p-1,e==="de"?" von ":" de ",m-1]}),w("button",{type:"button",onClick:()=>g(p+1),disabled:p>=m,className:"rounded-full bg-[var(--ink)] px-5 py-2.5 text-[13px] font-bold text-[var(--paper)] disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"Weiter →":"Seguinte →"})]})]})]})]}),w("section",{"aria-labelledby":"sobre-quem-e",className:"mt-16 border-t border-[var(--line)] pt-12 sm:mt-20 sm:pt-16",children:x("div",{className:"grid gap-8 lg:grid-cols-[300px_1fr] lg:gap-14",children:[x("div",{children:[w("h2",{id:"sobre-quem-e",className:"serif text-[clamp(2rem,5vw,3.2rem)] font-medium leading-[1.05]",children:t==="pt"?"Sobre quem é Diamantino":"Über Diamantino"}),x("div",{role:"group","aria-label":t==="pt"?"Idioma da biografia":"Sprache der Biografie",className:"mt-6 inline-flex w-full max-w-[300px] rounded-full border border-[var(--line)] bg-[var(--surface)] p-1.5",children:[w("button",{type:"button",onClick:()=>r("pt"),"aria-pressed":t==="pt",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${t==="pt"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Português"}),w("button",{type:"button",onClick:()=>r("de"),"aria-pressed":t==="de",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${t==="de"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Deutsch"})]})]}),w("div",{lang:t==="pt"?"pt":"de",className:"max-w-[760px] space-y-5 text-[16px] leading-[1.85] text-[var(--ink)] [overflow-wrap:anywhere]",children:(t==="pt"?km:Em).map((L)=>w("p",{children:L},L.slice(0,32)))})]})}),w("footer",{className:"mt-24 border-t border-[var(--line)] pt-10 sm:mt-32 sm:pt-12",children:x("div",{className:"text-[15px] leading-relaxed [overflow-wrap:anywhere]",children:[x("p",{children:[w("span",{className:"font-semibold",children:"Autor:"})," João Diamantino Laranjo, também conhecido como Diamantino."]}),x("p",{className:"mt-4",children:[w("span",{className:"font-semibold",children:"Instagram:"})," @diamantinolaranjo"]}),x("p",{className:"mt-12",children:[w("span",{className:"font-semibold",children:"Pesquisa no Google por:"}),w("br",{}),"Ainda Não Terminei de Ser",w("br",{}),"Ich bin noch nicht fertig geworden",w("br",{}),"Diamantino",w("br",{}),"@Diamantinolaranjo",w("br",{}),"Joao Diamantino Laranjo"]})]})})]})})}$c.createRoot(document.getElementById("root")).render(w(Wc.default.StrictMode,{children:w(qu,{})}));
+Danke, dass du bis hierher gelesen hast.`,Fm=[`RÉFLEXIONS D’UN HOMME
+SUR LA VIE, L’AMOUR, LES CHOIX ET LA LIBERTÉ
+
+JE N’AI PAS ENCORE
+FINI
+D’ÊTRE
+
+Ce livre n’est pas l’histoire de ce qui m’est arrivé.
+C’est une réflexion sur ce que je suis devenu.
+
+Diamantino
+RÉFLEXIONS • VIE • AMOUR • CHOIX • LIBERTÉ`,`SOMMAIRE
+
+Ce que tu vas trouver dans ces pages
+
+Prologue — Je n’ai pas encore fini d’être
+
+PARTIE I — CE QUE LA VIE NOUS APPREND
+
+1 La force que personne ne voit
+
+2 Ne confonds pas résistance et bonheur
+
+3 Les blessures qui ne se voient pas
+
+4 Les erreurs font aussi partie de nous
+
+PARTIE II — CE QUE NOUS APPRENONS À VALORISER
+
+5 Aimer sans cesser d’être qui nous sommes
+
+6 Le courage de partir
+
+7 Être père, c’est bien plus qu’être présent
+
+PARTIE III — LA LIBERTÉ DE RECOMMENCER
+
+8 Ma propre compagnie
+
+9 Je ne suis pas obligé de rester le même
+
+10 L’avenir ne me doit rien
+
+Épilogue — Il reste encore du chemin
+
+DÉDICACE
+
+À tous ceux qui, à un moment donné, ont senti que la vie leur demandait plus que
+ce qu’ils avaient à donner.
+
+À celui qui a dû apprendre à être fort sans trop savoir comment. À celui qui s’est
+perdu en essayant de ne décevoir personne. À celui qui a aimé, échoué, tombé,
+s’est relevé et continue d’essayer de trouver sa place dans le monde.
+
+Et surtout, à celui qui croit encore qu’il peut écrire un chapitre différent.
+
+Ce livre est aussi pour toi.`,`PROLOGUE
+
+Je n’ai pas encore fini d’être
+
+Pendant longtemps, j’ai pensé que grandir signifiait apprendre à tenir bon.
+
+Tenir bon les jours difficiles, les paroles qui blessent, les responsabilités, les
+déceptions et tout ce que, pour une raison ou une autre, nous croyons ne pas pouvoir
+laisser tomber.
+
+J’ai appris à travailler, à résoudre des problèmes et à continuer même quand je
+n’en avais pas vraiment envie. J’ai appris à cacher certaines inquiétudes et à en garder
+tant d’autres pour moi.
+
+Mais il y a une différence entre être fort et s’habituer à vivre fatigué.
+
+La vie m’a appris des choses que je n’ai jamais demandé à apprendre. Certaines
+m’ont fait grandir. D’autres ont laissé des marques que je cherche encore aujourd’hui
+à comprendre.
+
+Je n’écris pas ces pages parce que j’aurais trouvé toutes les réponses. Je n’écris pas
+non plus parce que je considère avoir tout bien fait. J’ai des erreurs, des décisions que
+je prendrais peut-être autrement aujourd’hui et des moments où j’aurais pu être plus
+conscient, plus patient ou simplement plus honnête avec moi-même.
+
+J’écris parce que j’ai compris que notre histoire ne doit pas être une prison.
+
+Le passé explique certaines de nos réactions, mais il ne doit pas décider de tous
+nos choix futurs.
+
+Je ne suis pas seulement le garçon que j’ai été, l’homme qui a aimé, le père qui a
+essayé de faire de son mieux, le travailleur qui a passé des années à lutter pour la
+stabilité ou la personne qui a dû recommencer.
+
+Je suis tout cela, mais je suis aussi ce que je peux encore construire.
+
+Ce livre n’est pas l’histoire de ce qui m’est arrivé. C’est une réflexion sur ce que je
+suis devenu.
+
+Et il y a une chose que je sais aujourd’hui : je n’ai pas encore fini d’être.`,`Ce que la vie nous apprend
+
+Sur la force qui ne se voit pas, la résistance que l’on confond avec le bonheur et les blessures qui
+ne se voient pas.
+
+CHAPITRE 1
+
+La force que personne ne voit
+
+Il y a des personnes qui apprennent très tôt à observer l’ambiance avant de parler.
+
+Elles apprennent à percevoir les silences, à distinguer les jours tranquilles des
+jours difficiles et à reconnaître quand quelque chose est sur le point de changer.
+
+Elles ne choisissent pas nécessairement de devenir ainsi. Elles s’adaptent.
+
+Mon enfance a eu des moments de joie, de liberté, de jeux et d’amitiés.
+
+Mais elle a aussi eu des expériences qu’aucun enfant ne devrait avoir à
+comprendre si tôt.
+
+J’ai grandi en assistant à des situations de violence à la maison. J’ai vu ma mère
+souffrir et, étant l’aîné, il y a eu des moments où je me suis placé entre mes parents.
+Je ne savais pas résoudre le monde des adultes. J’essayais simplement de protéger
+celle que je sentais avoir besoin de protection.
+
+Pendant longtemps, je n’ai pas su expliquer ce que je ressentais. Je me souviens
+davantage de la colère que de la peur.
+
+C’est peut-être à ce moment-là que j’ai commencé à me construire une idée très
+personnelle de la force : ne pas permettre que quelqu’un à mes côtés ait à vivre dans
+la peur de moi.
+
+Je me suis fait une promesse. Je ne voulais pas répéter ce que j’avais vu. Je ne
+voulais pas être l’homme qui lève la main, qui intimide ou qui fait se sentir quelqu’un
+de petit.
+
+Aujourd’hui, je comprends que les promesses faites dans l’enfance peuvent nous
+accompagner toute la vie. Mais je comprends aussi qu’il ne suffit pas de promettre. Il
+faut choisir, chaque jour, la personne que nous voulons être.
+
+La force que personne ne voit n’est pas toujours dans les muscles, dans la voix la
+plus forte ou dans la capacité d’affronter quelqu’un.
+
+Parfois, elle est dans la décision d’interrompre un comportement que nous
+connaissons trop bien.
+
+Nous ne pouvons pas choisir tout ce que la vie nous donne, mais nous pouvons
+choisir ce que nous faisons de ce que nous recevons.`,`CHAPITRE 2
+
+Ne confonds pas résistance et bonheur
+
+Pendant longtemps, j’ai associé la capacité à tenir bon à l’idée de faire ce qui était
+juste.
+
+S’il y avait un problème, j’essayais de le résoudre. S’il manquait quelque chose, je
+travaillais davantage. Si quelqu’un avait besoin de moi, je cherchais à être présent.
+
+Je me suis construit l’idée que je devais y arriver.
+
+J’ai travaillé de nombreuses heures, traversé des périodes exigeantes et remis à
+plus tard certaines envies parce que je croyais qu’il y avait toujours quelque chose de
+plus important à régler.
+
+Il y a eu des moments où le travail a occupé presque tout l’espace disponible.
+
+Je le faisais pour construire la stabilité, pour avoir de meilleures conditions et pour
+croire que je préparais un avenir plus sûr.
+
+Mais il y a une question que j’ai mis du temps à me poser :
+
+Qui prend soin de celui qui passe sa vie à prendre soin de tout ?
+
+Je ne dis pas cela pour dévaloriser le travail, la responsabilité ou l’effort.
+
+Je continue de croire qu’ils sont importants. Le problème commence quand nous
+transformons le sacrifice en une obligation permanente et que nous cessons de
+percevoir que nous avons aussi des limites.
+
+Nous pouvons être responsables sans nous détruire.
+
+Nous pouvons aider sans tout porter sur nos épaules.
+
+Nous pouvons aimer sans disparaître dans la vie d’une autre personne.
+
+La résistance est une qualité, mais elle ne doit pas être une condamnation.
+
+Il y a des moments où la décision la plus courageuse n’est pas de tenir encore un
+peu. C’est de reconnaître que cela suffit.`,`CHAPITRE 3
+
+Les blessures qui ne se voient pas
+
+Toutes les blessures ne laissent pas de traces sur la peau.
+
+Certaines apparaissent dans la manière dont nous faisons confiance, dans la
+difficulté à demander de l’aide, dans le besoin de contrôler ce que nous pouvons
+contrôler ou dans la tendance à garder ce qui nous dérange.
+
+Il y a des expériences qui nous rendent plus attentifs. D’autres nous rendent
+méfiants. Et parfois, nous confondons les deux.
+
+Moi aussi, j’ai dû apprendre à reconnaître ce que je portais en moi.
+
+Je n’ai pas toujours parlé quand je le devais. Je n’ai pas toujours expliqué ce que je
+ressentais. Parfois, j’ai préféré garder mes inquiétudes parce que je croyais devoir être
+fort et ne pas ajouter de poids à la vie de celle ou celui qui était avec moi.
+
+Mais ce que nous ne disons pas ne disparaît pas nécessairement.
+
+Cela peut s’accumuler. Cela peut se transformer en distance. Cela peut nous faire
+nous sentir seuls même quand nous ne sommes pas physiquement seuls.
+
+J’ai appris que ne pas parler d’une douleur ne signifie pas qu’elle est réglée.
+
+Et j’ai aussi appris que reconnaître une blessure, ce n’est pas endosser une identité
+de victime. C’est simplement cesser de faire semblant qu’elle n’existe pas.
+
+Je ne suis pas fier de tous les choix que j’ai faits. Il y a eu des chemins qui ne
+m’ont pas mené là où je voulais aller. Il y a eu des moments où je me suis éloigné de
+mes propres objectifs.
+
+Mais je ne veux pas passer le reste de ma vie à me punir pour ce que je ne peux
+plus changer.
+
+Le passé mérite d’être compris. Il n’a pas besoin d’être répété.`,`CHAPITRE 4
+
+Les erreurs font aussi partie de nous
+
+Il est facile de parler de nos qualités. Il est plus difficile de regarder en face ce qui n’a
+pas bien fonctionné.
+
+J’ai déjà pris des décisions que je remets en question aujourd’hui. J’ai déjà remis
+des rêves à plus tard. J’ai déjà suivi des chemins qui m’ont éloigné de ce que je
+voulais construire au départ.
+
+J’ai aussi eu des comportements que j’analyse aujourd’hui différemment.
+
+Je ne vais pas transformer mon passé en une histoire parfaite, parce qu’il ne l’a pas
+été. Et je ne veux pas faire de ce livre une tentative de justifier tout ce que j’ai fait.
+
+La responsabilité, c’est aussi reconnaître quand nous nous sommes trompés.
+
+Mais il y a une différence entre assumer une erreur et passer sa vie entière à se
+définir par elle.
+
+Si j’ai fait un mauvais choix, je peux apprendre. Si j’ai blessé quelqu’un, je peux le
+reconnaître. Si je me suis éloigné du chemin que je voulais suivre, je peux en
+chercher un autre.
+
+Je ne peux pas revenir en arrière et revivre les mêmes jours avec la conscience que
+j’ai aujourd’hui.
+
+Je peux, en revanche, utiliser cette conscience pour mieux décider à partir de
+maintenant.
+
+Une erreur peut faire partie de notre histoire sans avoir à être le titre de notre vie.`,`PARTIE II
+
+Ce que nous apprenons à valoriser
+
+Sur aimer sans cesser d’être qui nous sommes, le courage de partir et ce que signifie vraiment
+être père.
+
+CHAPITRE 5
+
+Aimer sans cesser d’être qui nous sommes
+
+Pendant longtemps, j’ai cru qu’aimer, c’était être présent, faire ma part, protéger,
+travailler et chercher des solutions.
+
+Je continue de croire que tout cela a de la valeur.
+
+Mais aujourd’hui, je sais qu’une relation ne se construit pas seulement avec des
+responsabilités.
+
+Elle a aussi besoin d’attention, de tendresse, de respect, de complicité et de ces
+petits gestes qui, vus de l’extérieur, peuvent paraître insignifiants.
+
+J’aime les choses simples : une conversation sans hâte, un jeu partagé, un câlin,
+une promenade, la tranquillité d’être à côté de quelqu’un sans avoir besoin de
+combler tous les silences.
+
+Je ne cherche pas une personne parfaite. Je ne suis pas parfait non plus.
+
+Je cherche une relation dans laquelle deux personnes peuvent être elles-mêmes
+sans avoir à défendre constamment leur valeur.
+
+Je ne crois pas aux relations où une personne doit se diminuer pour que l’autre se
+sente plus grande.
+
+Et je ne crois pas qu’aimer signifie tout accepter.
+
+Nous pouvons comprendre les différences sans renoncer à nos limites. Nous
+pouvons beaucoup aimer quelqu’un et reconnaître que ce que nous ressentons ne
+suffit pas pour construire une relation saine.
+
+J’ai appris que la réciprocité n’est pas faire les comptes. Ce n’est pas donner
+exactement le même nombre de câlins, de messages ou de gestes.
+
+C’est sentir que les deux veulent être là.
+
+C’est percevoir que l’effort n’appartient pas toujours à la même personne.
+
+Et, surtout, c’est savoir que l’intimité d’une relation doit être respectée et protégée.
+
+Aimer quelqu’un ne devrait pas nous obliger à cesser de nous respecter.`,`CHAPITRE 6
+
+Le courage de partir
+
+Il y a des décisions qui ne naissent pas en un seul jour.
+
+Elles se construisent à travers des conversations, des silences, des déceptions, des
+tentatives et des questions que nous commençons à nous poser à nous-mêmes.
+
+Parfois, nous restons dans une situation parce qu’il existe encore un sentiment.
+D’autres fois, parce que nous avons peur du changement, des conséquences ou de ce
+qui vient après.
+
+Mais rester ne signifie pas toujours que nous sommes en train de construire
+quelque chose.
+
+Parfois, cela signifie seulement que nous n’avons pas encore réussi à accepter que
+quelque chose a cessé de fonctionner.
+
+M’éloigner de quelqu’un n’a jamais nécessairement signifié cesser de ressentir. Je
+peux garder de la tendresse, des souvenirs et reconnaître l’importance qu’une
+personne a eue dans ma vie, même quand je comprends qu’elle ne doit plus continuer
+à mes côtés.
+
+Il y a une phrase qui traduit bien la manière dont je regarde aujourd’hui certains
+adieux :
+
+Toutes les personnes dont je m’éloigne ne cessent pas d’être importantes.
+Certaines continuent d’avoir une place dans ma mémoire, mais elles n’ont plus
+de place sur mon chemin.
+
+Je ne considère pas la séparation comme une victoire. Je ne considère pas non plus
+que partir soit toujours la bonne décision.
+
+Mais j’ai appris que rester seulement par peur de perdre quelqu’un peut nous faire
+nous perdre nous-mêmes.
+
+Et cela aussi a un prix.`,`CHAPITRE 7
+
+Être père, c’est bien plus qu’être présent
+
+La paternité est l’une des parties les plus importantes de ma vie.
+
+Être père, ce n’est pas seulement garantir des conditions matérielles, payer des
+dépenses ou chercher un avenir meilleur pour ses enfants.
+
+C’est aussi être présent, écouter, accompagner, enseigner et transmettre des
+valeurs.
+
+Les circonstances ne permettent pas toujours que tout se passe comme nous le
+voudrions.
+
+Il y a eu des décisions difficiles dans ma vie de famille. L’une des plus
+douloureuses a été de cesser de partager le quotidien avec mes enfants comme avant.
+
+Je ne vais pas faire semblant que c’est simple. Je ne vais pas non plus essayer de
+transformer une décision difficile en une histoire sans douleur.
+
+La distance pèse. Le manque existe. Et il y a des moments qui ne peuvent pas être
+récupérés.
+
+Mais il y a une chose que je veux que ce soit clair : ma condition de père ne
+disparaît pas parce que ma vie a pris un autre cours.
+
+Je veux que mes enfants sachent qu’ils peuvent compter sur moi. Je veux qu’ils
+apprennent à respecter les autres, à reconnaître leurs propres erreurs et à ne pas
+confondre la force avec la violence.
+
+Je veux qu’ils aient la liberté de construire leur propre identité.
+
+Je ne veux pas qu’ils vivent la vie que je n’ai pas réussi à vivre. Je veux qu’ils
+aient les conditions pour construire la leur.
+
+Et peut-être que l’une des plus grandes responsabilités d’un père est celle-ci : ne
+pas exiger de ses enfants qu’ils réparent les blessures qu’il est lui-même encore en
+train d’apprendre à soigner.`,`PARTIE III
+
+La liberté de recommencer
+
+Sur aimer sa propre compagnie, changer sans nier qui nous avons été et construire un avenir
+avec plus de conscience.
+
+CHAPITRE 8
+
+Ma propre compagnie
+
+J’ai appris à aimer être seul.
+
+Je ne confonds pas cela avec ne pas avoir besoin de personne. J’aime converser,
+rire, partager des moments et avoir quelqu’un avec qui construire de la complicité.
+
+Mais j’aime aussi avoir du temps pour moi.
+
+Il y a des moments où j’ai besoin de silence. J’aime penser, analyser ce qui s’est
+passé, converser avec moi-même et organiser mes idées.
+
+Je ne considère pas cela comme de la solitude.
+
+La solitude peut être douloureuse quand nous ressentons un manque de lien. Mais
+être seul par choix peut être une manière de retrouver l’équilibre.
+
+Aujourd’hui, je sais que je n’ai pas besoin d’être constamment entouré de
+personnes pour sentir que ma vie a de la valeur.
+
+Je sais aussi que je ne dois pas accepter n’importe quelle compagnie juste pour
+éviter le silence.
+
+Je préfère une présence vraie à une multitude de relations superficielles.
+
+Et si quelqu’un gagne l’accès à mon intimité, il trouvera bien plus que la version
+réservée que je montre au départ.
+
+Il trouvera de l’humour, de l’espièglerie, du sarcasme, de la tendresse et une
+personne qui aime partager la vie.
+
+Mais la confiance ne s’exige pas. Elle se construit.`,`CHAPITRE 9
+
+Je ne suis pas obligé de rester le même
+
+Il y a une idée que je considère fondamentale :
+
+La personne que je suis aujourd’hui n’est pas la personne que j’ai été dans le passé,
+et elle ne détermine pas la personne que je serai dans le futur.
+
+Nous pouvons changer d’avis. Nous pouvons découvrir que ce que nous
+acceptions avant n’a plus de sens. Nous pouvons reconnaître que certaines de nos
+attitudes doivent être corrigées.
+
+Changer ne signifie pas nier qui nous avons été.
+
+Cela signifie comprendre que l’expérience peut nous apprendre à faire des choix
+différents.
+
+Je ne veux pas vivre prisonnier du besoin de prouver quelque chose à quelqu’un.
+
+Je ne veux pas passer ma vie à démontrer que je suis fort, que j’ai raison ou que je
+peux tout résoudre seul.
+
+Je veux avoir l’espace pour me tromper sans m’abandonner. Pour aimer sans
+perdre ma liberté. Pour travailler sans oublier que j’ai aussi le droit de me reposer.
+
+Je veux continuer à apprendre.
+
+Et je n’y vois aucune honte.
+
+Il y a ceux qui pensent qu’à partir d’un certain âge, nous devrions déjà avoir tout
+résolu. Je ne suis pas d’accord.
+
+L’âge nous donne de l’expérience, mais il ne nous livre pas automatiquement
+toutes les réponses.
+
+Nous continuons à découvrir des parties de nous. Nous continuons à changer.
+Nous continuons à avoir de bons jours et des jours où nous avons besoin de
+recommencer.
+
+Il n’y a pas de délai pour devenir une version plus consciente de nous-mêmes.`,`CHAPITRE 10
+
+L’avenir ne me doit rien
+
+Pendant de nombreuses années, j’ai travaillé avec l’espoir que l’effort d’aujourd’hui
+garantirait un lendemain meilleur.
+
+Je crois au travail, à la discipline et à la responsabilité. Mais j’ai aussi appris que la
+vie ne fonctionne pas comme un compte bancaire où chaque sacrifice est
+automatiquement mis de côté pour l’avenir.
+
+Nous pouvons faire tout ce qui est à notre portée et, malgré tout, affronter des
+situations que nous ne contrôlons pas.
+
+Cela ne signifie pas que nous devons abandonner.
+
+Cela signifie que nous devons construire une vie qui ne dépende pas
+exclusivement d’un résultat futur.
+
+Je veux avoir de la stabilité, de la tranquillité et des personnes avec qui je peux
+partager mes jours.
+
+Je veux continuer à travailler, mais je ne veux pas que le travail soit la seule
+mesure de ma valeur.
+
+Je veux aimer, mais je ne veux pas confondre l’amour avec la dépendance.
+
+Je veux aider, mais je ne veux pas m’oublier.
+
+Je veux avoir des objectifs, mais je veux aussi apprendre à apprécier le chemin.
+
+L’avenir ne me doit rien.
+
+Mais je me dois à moi-même l’opportunité de le construire avec plus de
+conscience.`,`Il reste encore du chemin
+
+Si tu es arrivé jusqu’ici, tu as peut-être trouvé quelque chose de toi dans ces pages.
+
+Tu as peut-être aussi passé trop de temps à essayer d’être fort. Tu as peut-être aimé
+quelqu’un qui n’a pas su répondre. Tu as peut-être commis des erreurs qui
+t’accompagnent encore aujourd’hui.
+
+Ou peut-être es-tu simplement dans une phase où tu ne reconnais plus la personne
+que tu étais.
+
+Je veux te laisser une idée.
+
+Tu n’as pas besoin de transformer toute ta vie du jour au lendemain. Tu n’as pas
+besoin d’avoir toutes les réponses, ni de convaincre le monde que tu vas bien.
+
+Commence par être honnête avec toi.
+
+Reconnais ce qui te blesse. Assume ce en quoi tu t’es trompé. Apprends à dire non.
+Respecte tes limites. Ne confonds pas la capacité à supporter avec l’obligation de
+rester.
+
+Et ne laisse pas ce que quelqu’un t’a fait déterminer la manière dont tu traites les
+autres.
+
+Tu peux être une personne différente de ce que la vie t’a montré.
+
+Tu peux construire des relations plus saines. Tu peux récupérer des rêves. Tu peux
+demander de l’aide. Tu peux recommencer.
+
+Tu n’as pas à effacer le passé pour construire un avenir.
+
+Tu as seulement à cesser de lui confier toutes les décisions.
+
+Quant à moi, je continue d’apprendre. Je continue de découvrir des parties de moi
+que je ne connaissais pas encore. J’ai des jours où je me sens sûr de moi et d’autres
+où je remets en question mes choix.
+
+Je n’ai pas de formule pour le bonheur.
+
+J’ai des expériences, quelques cicatrices, quelques certitudes et beaucoup de
+choses que je veux encore vivre.
+
+Je ne suis pas un homme qui a tout vaincu.
+
+Je suis un homme qui continue d’essayer de se comprendre, de s’améliorer et de
+choisir le chemin qui fait sens.
+
+Je n’ai pas encore fini d’être.
+
+Merci de m’avoir lu jusqu’ici.`];function Ac({label:e}){return x("div",{className:"flex items-center gap-3",children:[w("span",{className:"h-px w-8 bg-[var(--gold)]","aria-hidden":"true"}),w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:e})]})}function Vc({text:e,pageNumber:n,lang:t,headingId:r,totalPages:o}){const lines=e.split("\n").map(v=>v.trim()).filter(Boolean),eyebrow=lines[0],subtitle=lines[1],title=lines.slice(2,5).join("\n"),description=lines.slice(5,7).join(" "),author=lines[7],tagline=lines[8];if(n===1)return x("article",{"aria-labelledby":r,className:"flex min-h-[68vh] flex-col border-t border-[var(--line)] px-2 pt-8 pb-6 sm:pt-12",children:[w("p",{className:"text-center text-[12px] font-bold uppercase tracking-[0.22em] text-[var(--muted)] sm:text-[13px]",children:eyebrow}),w("p",{className:"mt-6 text-center text-[12px] font-semibold uppercase tracking-[0.12em] leading-relaxed text-[var(--muted)] sm:mt-8 sm:text-[13px]",children:subtitle}),w("h2",{id:r,className:"serif mt-16 box-border w-full max-w-full px-1 whitespace-pre-line text-center font-semibold sm:mt-20",style:{fontSize:"clamp(2.9rem,11.5vw,8rem)",lineHeight:"0.84",letterSpacing:"-0.045em",fontWeight:600,overflowWrap:"normal"},children:title}),w("p",{className:"serif mx-auto mt-10 max-w-[620px] whitespace-pre-line text-center text-[18px] italic leading-relaxed text-[var(--ink)] sm:text-[20px]",children:description}),w("p",{className:"mt-auto pt-10 text-center text-[12px] font-semibold uppercase tracking-[0.2em] text-[var(--muted)]",children:author}),w("p",{className:"mt-3 text-center text-[12px] font-bold uppercase tracking-[0.16em] text-[var(--muted)] sm:text-[13px]",children:tagline})]});return x("article",{"aria-labelledby":r,className:"book-page flex min-h-[68vh] flex-col border-t border-[var(--line)] pt-3 first:border-t-0","data-book-page":n,children:[w("div",{lang:t==="pt"?"pt":t==="de"?"de":"fr",className:"book-copy serif whitespace-pre-line text-[19px] leading-[1.85] text-[var(--ink)] [overflow-wrap:anywhere] sm:text-[21px] sm:leading-[1.9]",children:e.split("\n").map((line,i)=>line.trim()?w("span",{"data-line-kind":/^(SUMÁRIO|INHALTSVERZEICHNIS|INHALT)$/i.test(line.trim())?"toc-title":/^(PARTE\s+[IVX]+|TEIL\s+[IVX]+)\b/i.test(line.trim())?"toc-part":/^\d+\s+/.test(line.trim())?"toc-entry":/^(DEDICATÓRIA|WIDMUNG)$/i.test(line.trim())?"toc-dedication":/^(PRÓLOGO|EPÍLOGO|PROLOG|EPILOG)$/i.test(line.trim())?"section-title":"body-line",className:["Ainda não terminei de ser","Ich bin noch nicht fertig geworden","JE N’AI PAS ENCORE","Je n’ai pas encore fini d’être"].includes(line.trim())?"block text-center":/^(PRÓLOGO|PARTE\s+[IVX]+|CAPÍTULO\s+\d+|EPÍLOGO|DEDICATÓRIA|PROLOG|TEIL\s+[IVX]+|KAPITEL\s+\d+|EPILOG|WIDMUNG|PARTIE\s+[IVX]+|CHAPITRE\s+\d+|ÉPILOGUE|DÉDICACE)$/i.test(line.trim())?"block text-center font-bold uppercase tracking-[0.18em]":"block",children:line}):w("span",{className:i>0&&["Ainda não terminei de ser","Ich bin noch nicht fertig geworden","JE N’AI PAS ENCORE","FINI","D’ÊTRE"].includes(e.split("\n")[i-1].trim())?"block h-[5em]":"block h-[1.25em]","aria-hidden":!0})),}),w("h3",{id:r,className:"mt-auto pt-2 pb-1 text-center text-[11px] font-bold uppercase tracking-[0.24em] text-[var(--muted)]",children:t==="de"?[n-1," von ",o-1]:[n-1," de ",o-1]}),n===o&&w("p",{className:"pt-4 font-semibold tracking-[0.08em]",style:{textAlign:"right"},children:"Diamantino"})]})}function qu(){let[e,n]=Ye.useState(()=>new URLSearchParams(window.location.search).get("idioma")==="de"?"de":new URLSearchParams(window.location.search).get("idioma")==="fr"?"fr":"pt"),[t,r]=Ye.useState("pt"),[l,o]=Ye.useState(1),[u,i]=Ye.useState(()=>{const q=new URLSearchParams(window.location.search).get("idioma");return q==="pt"||q==="de"?"all":"page"}),s=Ye.default.useRef(null),f=Ye.useMemo(()=>e==="pt"?Cm:e==="de"?_m:Fm,[e]),m=f.length,p=Math.min(Math.max(l,1),m),h=f[p-1]??"",g=(L)=>{i("page"),o(Math.min(Math.max(L,1),m)),s.current?.scrollIntoView({behavior:"smooth",block:"start"})},S=(L)=>{n(L),i("page"),s.current?.scrollIntoView({behavior:"smooth",block:"start"})};return w("div",{"data-safe-area-inset-root":!0,style:Sm,className:"min-h-screen bg-[var(--paper)] text-[var(--ink)]",children:x("main",{className:"mx-auto w-full max-w-[1160px] px-5 pb-20 pt-10 sm:px-8 sm:pt-14 lg:px-10 lg:pb-28",children:[w("header",{className:"border-b border-[var(--line)] pb-10 text-center sm:pb-14",children:w("h1",{className:"serif text-[clamp(3.4rem,11vw,8.5rem)] font-medium tracking-[-0.02em]",children:"Diamantino"})}),x("section",{"aria-labelledby":"sobre-o-livro",className:"pt-12 sm:pt-16",children:[x("div",{className:"mb-8 flex flex-col gap-3 sm:mb-10 sm:flex-row sm:items-end sm:justify-between",children:[w("h2",{id:"sobre-o-livro",className:"serif text-[clamp(2rem,5vw,3.4rem)] font-medium",children:"Sobre o livro"}),w("p",{className:"max-w-[420px] text-[15px] leading-relaxed text-[var(--muted)]",children:e==="de"?"Die portugiesische und deutsche Ausgabe. Die französische Ausgabe ist auf der Autorenseite verfügbar.":"Edições portuguesa e alemã. A edição francesa está disponível na página do autor."})]}),x("div",{className:"grid items-stretch gap-5 lg:grid-cols-2 lg:gap-6",children:[w("article",{className:"flex flex-col overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface)]",children:x("div",{className:"grid gap-0",children:[x("div",{className:"flex flex-col p-6 sm:p-7",children:[w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:"Edição portuguesa"}),w("blockquote",{className:"mt-5 border-l-2 border-[var(--gold)] pl-4",children:w("p",{className:"serif text-[19px] italic leading-snug",children:"“Ainda não terminei de ser. E talvez seja essa a parte mais verdadeira de mim: a de continuar.”"})})]})]})}),w("article",{className:"flex flex-col overflow-hidden rounded-[4px] border border-[var(--line)] bg-[var(--surface)]",children:x("div",{className:"grid gap-0 sm:grid-cols-[180px_1fr]",children:[x("div",{className:"flex flex-col p-6 sm:p-7",children:[w("span",{className:"text-[11px] font-bold uppercase tracking-[0.22em] text-[var(--muted)]",children:"Deutsche Ausgabe"}),w("blockquote",{className:"mt-5 border-l-2 border-[var(--gold)] pl-4",children:w("p",{lang:"de",className:"serif text-[19px] italic leading-snug",children:"“Ich bin noch nicht fertig damit, zu werden, wer ich bin. Und vielleicht ist genau das der wahrhaftigste Teil von mir: dass ich weitermache.”"})})]})]})})]})]}),x("section",{"aria-labelledby":"ler-o-livro",className:"mt-16 border-t border-[var(--line)] pt-12 sm:mt-20 sm:pt-16",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between",children:[w("h2",{id:"ler-o-livro",className:"serif text-[clamp(2rem,5vw,3.4rem)] font-medium leading-[1.05]",children:e==="pt"?"Ler o livro completo":e==="de"?"Das vollständige Buch lesen":"Lire le livre complet"}),w("p",{className:"max-w-[420px] text-[15px] leading-relaxed text-[var(--muted)]",children:e==="pt"?"Ainda Não Terminei de Ser — texto integral, página a página.":e==="de"?"Ich bin noch nicht fertig geworden — vollständiger Text, Seite für Seite.":"Je n’ai pas encore fini d’être — texte intégral, page par page."})]}),x("div",{ref:s,className:"mt-10",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",children:[x("div",{role:"group","aria-label":"Idioma do livro",className:"inline-flex w-full max-w-[420px] rounded-full border border-[var(--line)] bg-[var(--surface)] p-1.5",children:[w("button",{type:"button",onClick:()=>S("pt"),"aria-pressed":e==="pt",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="pt"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Português"}),w("button",{type:"button",onClick:()=>S("de"),"aria-pressed":e==="de",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="de"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Deutsch"}),w("button",{type:"button",onClick:()=>S("fr"),"aria-pressed":e==="fr",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${e==="fr"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Français"})]}),x("div",{className:"flex items-center gap-2",children:[w("button",{type:"button",onClick:()=>i("page"),"aria-pressed":u==="page",className:`rounded-full border px-4 py-2 text-[13px] font-bold ${u==="page"?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`,children:e==="de"?"Eine Seite":e==="fr"?"Une page":"Uma página"}),w("button",{type:"button",onClick:()=>{i("all"),s.current?.scrollIntoView({behavior:"smooth",block:"start"})},"aria-pressed":u==="all",className:`rounded-full border px-4 py-2 text-[13px] font-bold ${u==="all"?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--surface)] text-[var(--ink)]"}`,children:e==="de"?"Alles anzeigen":e==="fr"?"Tout afficher":"Ver tudo"})]})]}),x("nav",{"aria-label":"Páginas do livro",className:"mt-8 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] p-4 sm:p-5",children:[x("div",{className:"flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between",children:[w("p",{"aria-live":"polite",className:"text-[15px] font-bold",children:u==="all"?(e==="de"?"Alle":e==="fr"?"Toutes":"Todas"):p===1?(e==="de"?"Cover":e==="fr"?"Couverture":"Capa"):`${p-1} ${e==="de"?"von":"de"} ${m-1}`}),x("div",{className:"flex items-center gap-2",children:[w("button",{type:"button",onClick:()=>g(p-1),disabled:u==="all"||p<=1,className:"rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"← Zurück":e==="fr"?"← Précédente":"← Anterior"}),w("button",{type:"button",onClick:()=>g(p+1),disabled:u==="all"||p>=m,className:"rounded-full border border-[var(--line)] bg-[var(--paper)] px-4 py-2 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"Weiter →":e==="fr"?"Suivante →":"Seguinte →"})]})]}),w("div",{className:"mt-4 flex flex-wrap gap-2",children:f.map((L,c)=>{let a=c+1,d=u==="page"&&a===p;return w("button",{type:"button",onClick:()=>g(a),"aria-label":`Zur Seite ${a} wechseln`,"aria-current":d?"page":void 0,className:`min-h-[40px] min-w-[40px] rounded-full border px-2 text-[14px] font-bold transition-colors ${d?"border-[var(--ink)] bg-[var(--ink)] text-[var(--paper)]":"border-[var(--line)] bg-[var(--paper)] text-[var(--ink)] hover:border-[var(--ink)]"}`,children:a},`${e}-${a}`)})})]}),x("div",{className:"mt-6 rounded-[4px] border border-[var(--line)] bg-[var(--surface)] px-5 py-9 sm:px-10 sm:py-12 lg:px-14",children:[u==="page"?w(Vc,{text:h,pageNumber:p,lang:e,headingId:"pagina-atual",totalPages:m}):w("div",{className:"space-y-14",children:f.map((L,c)=>w(Vc,{text:L,pageNumber:c+1,lang:e,headingId:`pagina-${c+1}`,totalPages:m},`${e}-all-${c+1}`))}),u==="page"&&x("div",{className:"mt-12 flex flex-col gap-3 border-t border-[var(--line)] pt-6 sm:flex-row sm:items-center sm:justify-between",children:[w("button",{type:"button",onClick:()=>g(p-1),disabled:p<=1,className:"rounded-full border border-[var(--line)] px-5 py-2.5 text-[13px] font-bold disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"← Zurück":e==="fr"?"← Précédente":"← Anterior"}),x("p",{className:"order-first text-center text-[13px] font-semibold text-[var(--muted)] sm:order-none",children:p===1?(e==="de"?"Cover":"Capa"):[p-1,e==="de"?" von ":" de ",m-1]}),w("button",{type:"button",onClick:()=>g(p+1),disabled:p>=m,className:"rounded-full bg-[var(--ink)] px-5 py-2.5 text-[13px] font-bold text-[var(--paper)] disabled:cursor-not-allowed disabled:opacity-40",children:e==="de"?"Weiter →":e==="fr"?"Suivante →":"Seguinte →"})]})]})]})]}),w("section",{"aria-labelledby":"sobre-quem-e",className:"mt-16 border-t border-[var(--line)] pt-12 sm:mt-20 sm:pt-16",children:x("div",{className:"grid gap-8 lg:grid-cols-[300px_1fr] lg:gap-14",children:[x("div",{children:[w("h2",{id:"sobre-quem-e",className:"serif text-[clamp(2rem,5vw,3.2rem)] font-medium leading-[1.05]",children:t==="pt"?"Sobre quem é Diamantino":"Über Diamantino"}),x("div",{role:"group","aria-label":t==="pt"?"Idioma da biografia":"Sprache der Biografie",className:"mt-6 inline-flex w-full max-w-[300px] rounded-full border border-[var(--line)] bg-[var(--surface)] p-1.5",children:[w("button",{type:"button",onClick:()=>r("pt"),"aria-pressed":t==="pt",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${t==="pt"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Português"}),w("button",{type:"button",onClick:()=>r("de"),"aria-pressed":t==="de",className:`flex-1 rounded-full px-5 py-2.5 text-[14px] font-bold transition-colors ${t==="de"?"bg-[var(--ink)] text-[var(--paper)]":"text-[var(--muted)] hover:text-[var(--ink)]"}`,children:"Deutsch"})]})]}),w("div",{lang:t==="pt"?"pt":"de",className:"max-w-[760px] space-y-5 text-[16px] leading-[1.85] text-[var(--ink)] [overflow-wrap:anywhere]",children:(t==="pt"?km:Em).map((L)=>w("p",{children:L},L.slice(0,32)))})]})}),w("footer",{className:"mt-24 border-t border-[var(--line)] pt-10 sm:mt-32 sm:pt-12",children:x("div",{className:"text-[15px] leading-relaxed [overflow-wrap:anywhere]",children:[x("p",{children:[w("span",{className:"font-semibold",children:"Autor:"})," João Diamantino Laranjo, também conhecido como Diamantino."]}),x("p",{className:"mt-4",children:[w("span",{className:"font-semibold",children:"Instagram:"})," @diamantinolaranjo"]}),x("p",{className:"mt-12",children:[w("span",{className:"font-semibold",children:"Pesquisa no Google por:"}),w("br",{}),"Ainda Não Terminei de Ser",w("br",{}),"Ich bin noch nicht fertig geworden",w("br",{}),"Diamantino",w("br",{}),"@Diamantinolaranjo",w("br",{}),"Joao Diamantino Laranjo"]})]})})]})})}$c.createRoot(document.getElementById("root")).render(w(Wc.default.StrictMode,{children:w(qu,{})}));
 </script>
   <script data-metaai-external-links="1">(function(){function m(a){var h=a.getAttribute("href");if(!h)return;try{var u=new URL(h,document.baseURI);if(((u.protocol==="http:"||u.protocol==="https:")&&u.host!==location.host)||u.protocol==="mailto:"||u.protocol==="tel:"||u.protocol==="sms:"){a.target="_blank";a.rel="noopener noreferrer";}}catch(e){}}function s(){document.querySelectorAll("a[href]").forEach(m);}if(document.readyState!=="loading"){s();}else{document.addEventListener("DOMContentLoaded",s);}document.addEventListener("click",function(e){var a=e.target&&e.target.closest&&e.target.closest("a[href]");if(a){m(a);}},true);})();</script>
   <script type="application/json" data-clippy-inline-media-manifest="1">{"version":1,"slots":[]}</script>
